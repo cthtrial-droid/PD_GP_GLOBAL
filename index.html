@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>글로벌 PD 상위 30개사 통합 인텔리전스 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js"></script>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; background: #f5f6fa; color: #1a1d29; line-height: 1.5; font-size: 14px; }
+.container { max-width: 1480px; margin: 0 auto; padding: 24px 28px 60px; }
+.header { background: linear-gradient(135deg, #1a2744 0%, #2c3e5d 100%); color: #fff; padding: 28px 32px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 2px 14px rgba(26,39,68,0.12); }
+.header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; margin-bottom: 6px; }
+.header .subtitle { font-size: 13px; opacity: 0.85; }
+.header .meta { font-size: 12px; opacity: 0.7; margin-top: 12px; }
+.toc { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+.toc a { font-size: 12px; padding: 7px 13px; background: #fff; border: 1px solid #d0d6e2; border-radius: 18px; color: #1a2744; text-decoration: none; font-weight: 500; transition: all 0.15s; }
+.toc a:hover { background: #1a2744; color: #fff; border-color: #1a2744; }
+.kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 24px; }
+.kpi { background: #fff; padding: 16px 18px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); border-left: 3px solid #1a2744; }
+.kpi .label { font-size: 11.5px; color: #5a6378; font-weight: 500; margin-bottom: 6px; }
+.kpi .value { font-size: 22px; font-weight: 700; color: #1a2744; letter-spacing: -0.5px; }
+.kpi .note { font-size: 10.5px; color: #8089a0; margin-top: 4px; }
+.kpi.accent-1 { border-left-color: #1a2744; }
+.kpi.accent-2 { border-left-color: #2c7a7b; }
+.kpi.accent-3 { border-left-color: #b7791f; }
+.kpi.accent-4 { border-left-color: #742a2a; }
+.kpi.accent-5 { border-left-color: #6b46c1; }
+.section { background: #fff; border-radius: 10px; padding: 20px 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); scroll-margin-top: 20px; }
+.section-title { font-size: 15px; font-weight: 700; color: #1a2744; margin-bottom: 6px; padding-bottom: 10px; border-bottom: 2px solid #e3e7f0; display: flex; align-items: center; justify-content: space-between; }
+.section-title .badge { font-size: 11px; background: #eef2f9; color: #4a5378; padding: 3px 10px; border-radius: 12px; font-weight: 500; }
+.section-source { font-size: 10.5px; color: #8089a0; font-style: italic; margin-bottom: 12px; padding: 4px 8px; background: #fafbfd; border-left: 3px solid #b7791f; border-radius: 0 4px 4px 0; line-height: 1.5; }
+.section-source strong { color: #5a6378; font-style: normal; font-weight: 600; }
+.section-subtitle { font-size: 11.5px; color: #5a6378; margin-bottom: 14px; line-height: 1.6; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tbl thead th { background: #1a2744; color: #fff; padding: 9px 11px; text-align: left; font-weight: 600; font-size: 11.5px; }
+.tbl thead th.num { text-align: right; }
+.tbl tbody td { padding: 8px 11px; border-bottom: 1px solid #eef2f9; vertical-align: middle; }
+.tbl tbody tr:hover { background: #fafbfd; }
+
+.aum-chart { display: flex; flex-direction: column; gap: 4px; background: #fff; border-radius: 8px; }
+.aum-chart .aum-header { display: grid; grid-template-columns: 38px 200px 1fr 120px 330px; gap: 10px; padding: 10px 12px; background: #1a2744; color: #fff; font-size: 11px; font-weight: 600; border-radius: 6px; }
+.aum-chart .aum-header div:nth-child(3) { text-align: center; }
+.aum-chart .aum-header div:nth-child(4) { text-align: right; }
+.aum-chart .aum-row { display: grid; grid-template-columns: 38px 200px 1fr 120px 330px; gap: 10px; padding: 6px 12px; border-bottom: 1px solid #eef2f9; align-items: center; transition: background 0.1s; }
+.aum-chart .aum-row:hover { background: #fafbfd; }
+.aum-chart .aum-row.invested { background: #fff8e6; border-left: 4px solid #b7791f; padding-left: 8px; }
+.aum-chart .aum-row.invested:hover { background: #fef0d6; }
+.aum-rank { font-weight: 700; color: #1a2744; text-align: center; font-size: 12px; }
+.aum-gp-name { font-weight: 600; color: #1a2744; font-size: 12.5px; line-height: 1.3; }
+.aum-gp-name .en { font-size: 10px; color: #8089a0; font-weight: 400; display: block; margin-top: 1px; }
+.aum-bar-track { position: relative; height: 22px; background: #eef2f9; border-radius: 4px; overflow: visible; }
+.aum-bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #1a2744, #2c7a7b); }
+.aum-bar.tier1 { background: linear-gradient(90deg, #1a2744, #2c3e5d); }
+.aum-bar.tier2 { background: linear-gradient(90deg, #2c3e5d, #2c7a7b); }
+.aum-bar.tier3 { background: linear-gradient(90deg, #2c7a7b, #6fa8a8); }
+.aum-bar.tier4 { background: linear-gradient(90deg, #b7791f, #d4a017); }
+.aum-bar.tier5 { background: linear-gradient(90deg, #6b46c1, #a06fd8); }
+.aum-amount { text-align: right; font-weight: 700; color: #2c7a7b; font-size: 13px; font-variant-numeric: tabular-nums; }
+.aum-exposure { font-size: 11px; line-height: 1.4; }
+.aum-exposure .no-exp { color: #c9d3e3; font-size: 10.5px; font-style: italic; }
+.exp-box { background: #fff; border: 1px solid #b7791f; border-radius: 5px; padding: 5px 9px; display: flex; flex-direction: column; gap: 1px; }
+.exp-box .exp-label { font-size: 9.5px; color: #b7791f; font-weight: 700; letter-spacing: 0.3px; }
+.exp-tag { display: inline-block; font-size: 9px; padding: 1px 5px; border-radius: 3px; background: #fef3e6; color: #b7791f; font-weight: 600; margin-left: 4px; }
+.exp-tag.indirect { background: #e6f3f3; color: #2c7a7b; }
+.exp-tag.direct { background: #fbe4e4; color: #c0392b; }
+.exp-tag.credit { background: #f0e6f3; color: #6b46c1; }
+
+.rank-cell { font-weight: 700; color: #1a2744; width: 56px; text-align: center; }
+.rank-medal { display: inline-block; width: 26px; height: 26px; border-radius: 50%; text-align: center; line-height: 26px; font-size: 12px; font-weight: 700; }
+.rank-1 { background: linear-gradient(135deg, #d4a017, #b7791f); color: #fff; }
+.rank-2 { background: linear-gradient(135deg, #9ca3af, #6b7280); color: #fff; }
+.rank-3 { background: linear-gradient(135deg, #b87333, #92400e); color: #fff; }
+.name-cell { font-weight: 600; color: #1a2744; min-width: 200px; }
+.name-en { font-size: 11px; color: #8089a0; font-weight: 400; display: block; margin-top: 2px; }
+.amt-cell { text-align: right; font-weight: 700; color: #2c7a7b; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+.amt-detail { text-align: right; color: #5a6378; font-size: 11px; font-variant-numeric: tabular-nums; }
+.type-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10.5px; font-weight: 500; white-space: nowrap; }
+.type-us { background: #e6e9f5; color: #1a2744; }
+.type-eu { background: #e6f3f3; color: #2c7a7b; }
+.type-listed { background: #fef3e6; color: #b7791f; }
+.bar-bg { background: #eef2f9; height: 6px; border-radius: 3px; margin-top: 4px; overflow: hidden; }
+.bar-fill { height: 100%; background: linear-gradient(90deg, #1a2744, #2c7a7b); border-radius: 3px; }
+.chart-wrap-sm { position: relative; height: 280px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.heatmap { display: grid; gap: 2px; font-size: 11px; }
+.heatmap .hm-header { display: grid; grid-template-columns: 200px repeat(10, 1fr); gap: 2px; }
+.heatmap .hm-header div { padding: 8px 6px; background: #1a2744; color: #fff; font-weight: 600; text-align: center; font-size: 10.5px; }
+.heatmap .hm-header div:first-child { text-align: left; }
+.heatmap .hm-row { display: grid; grid-template-columns: 200px repeat(10, 1fr); gap: 2px; }
+.heatmap .hm-row > .hm-name { background: #f5f6fa; padding: 8px 10px; font-weight: 600; color: #1a2744; display: flex; align-items: center; font-size: 11.5px; }
+.heatmap .hm-cell { background: #fff; padding: 8px 4px; text-align: center; border: 1px solid #eef2f9; color: #2a2f3e; font-weight: 600; font-size: 11px; }
+.hm-cell.h0 { background: #fff; color: #d0d6e2; }
+.hm-cell.h1 { background: #e6f3f3; color: #2c7a7b; }
+.hm-cell.h2 { background: #b8dcdc; color: #1a4f4f; }
+.hm-cell.h3 { background: #6fa8a8; color: #fff; }
+.hm-cell.h4 { background: #2c7a7b; color: #fff; }
+.hm-cell.h5 { background: #1a4f4f; color: #fff; }
+.strat-badges { display: flex; gap: 4px; flex-wrap: wrap; }
+.strat-badge { font-size: 10px; padding: 2px 7px; border-radius: 9px; font-weight: 500; white-space: nowrap; }
+.strat-dl { background: #1a2744; color: #fff; }
+.strat-mezz { background: #6b46c1; color: #fff; }
+.strat-distress { background: #742a2a; color: #fff; }
+.strat-specialty { background: #b7791f; color: #fff; }
+.strat-second { background: #fef3e6; color: #b7791f; border: 1px solid #b7791f; }
+.strat-clo { background: #2c7a7b; color: #fff; }
+.strat-bdc { background: #e6e9f5; color: #1a2744; border: 1px solid #1a2744; }
+.strat-abf { background: #f0e6f3; color: #6b46c1; border: 1px solid #6b46c1; }
+.strat-insurance { background: #fbe4e4; color: #c0392b; border: 1px solid #c0392b; }
+.strat-gp { background: #fff3d9; color: #b7791f; border: 1px solid #b7791f; }
+.strat-nl { background: #e6f3f3; color: #2c7a7b; border: 1px solid #2c7a7b; }
+.strat-growth { background: #b7791f; color: #fff; }
+.strat-re { background: #2c3e5d; color: #fff; }
+
+/* Fund Performance Tracker - PD adapted */
+.perf-tbl { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.perf-tbl thead th { background: #1a2744; color: #fff; padding: 8px 10px; text-align: left; font-weight: 600; font-size: 11px; }
+.perf-tbl thead th.num { text-align: right; }
+.perf-tbl tbody td { padding: 7px 10px; border-bottom: 1px solid #eef2f9; vertical-align: middle; font-variant-numeric: tabular-nums; }
+.perf-tbl tbody tr.gp-row { background: #fafbfd; font-weight: 600; }
+.perf-tbl tbody tr.gp-row td { padding-top: 10px; color: #1a2744; font-size: 12.5px; }
+.perf-tbl .vintage { color: #5a6378; font-size: 10.5px; }
+.perf-tbl .fund-name { font-weight: 600; color: #1a2744; }
+.perf-tbl .num { text-align: right; }
+.perf-irr { font-weight: 700; }
+.perf-irr.high { color: #2c7a7b; }
+.perf-irr.med { color: #b7791f; }
+.perf-irr.low { color: #c0392b; }
+.perf-irr.early { color: #8089a0; font-style: italic; }
+.perf-tag { display: inline-block; font-size: 9.5px; padding: 1px 6px; border-radius: 3px; font-weight: 600; margin-left: 4px; }
+.perf-tag.realized { background: #e6f3f3; color: #2c7a7b; }
+.perf-tag.partial { background: #fff3d9; color: #b7791f; }
+.perf-tag.early { background: #eef2f9; color: #5a6378; }
+
+.hof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.hof-card { background: linear-gradient(135deg, #fff 0%, #fafbfd 100%); border: 1px solid #e3e7f0; border-radius: 8px; padding: 14px 16px; border-left: 4px solid #b7791f; }
+.hof-card .hof-title { font-size: 14px; font-weight: 700; color: #1a2744; }
+.hof-card .hof-gp { font-size: 11px; color: #2c7a7b; font-weight: 600; margin-top: 2px; }
+.hof-card .hof-metric { display: flex; gap: 10px; margin-top: 10px; align-items: baseline; }
+.hof-card .hof-moic { font-size: 22px; font-weight: 700; color: #b7791f; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+.hof-card .hof-label { font-size: 10px; color: #5a6378; }
+.hof-card .hof-note { font-size: 11.5px; color: #5a6378; margin-top: 8px; line-height: 1.5; }
+.risk-card { background: #fff; border: 1px solid #e3e7f0; border-radius: 8px; padding: 14px 18px; margin-bottom: 10px; border-left: 4px solid #b7791f; }
+.risk-card.red { border-left-color: #c0392b; }
+.risk-card.yellow { border-left-color: #b7791f; }
+.risk-card.info { border-left-color: #5a6378; }
+.risk-card .risk-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.risk-card .risk-gp { font-size: 14px; font-weight: 700; color: #1a2744; }
+.risk-flag { font-size: 10px; padding: 3px 9px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+.flag-red { background: #fbe4e4; color: #c0392b; border: 1px solid #c0392b; }
+.flag-yellow { background: #fff3d9; color: #b7791f; border: 1px solid #b7791f; }
+.flag-info { background: #eef2f9; color: #5a6378; border: 1px solid #5a6378; }
+.risk-card .risk-body { font-size: 12px; color: #2a2f3e; line-height: 1.55; }
+.risk-card .risk-body strong { color: #1a2744; }
+.fr-prog-wrap { background: #eef2f9; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 4px; }
+.fr-prog-fill { height: 100%; background: linear-gradient(90deg, #2c7a7b, #1a2744); }
+.fr-status { font-size: 10px; padding: 2px 7px; border-radius: 9px; font-weight: 500; }
+.fr-status.open { background: #e6f3f3; color: #2c7a7b; }
+.fr-status.clos1 { background: #fff3d9; color: #b7791f; }
+.fr-status.target { background: #eef2f9; color: #5a6378; }
+.controls { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+.controls input, .controls select { padding: 8px 12px; border: 1px solid #d0d6e2; border-radius: 6px; font-size: 13px; font-family: inherit; background: #fff; color: #1a1d29; }
+.controls input { min-width: 240px; }
+.controls .lbl { font-size: 12px; color: #5a6378; font-weight: 500; }
+.tier-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.tier-tab { padding: 7px 14px; background: #eef2f9; border: 1px solid transparent; border-radius: 6px; font-size: 12px; font-weight: 500; color: #4a5378; cursor: pointer; transition: all 0.15s; }
+.tier-tab:hover { background: #dde5f0; }
+.tier-tab.active { background: #1a2744; color: #fff; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; }
+.card { background: #fff; border: 1px solid #e3e7f0; border-radius: 8px; padding: 16px 18px; transition: all 0.15s; }
+.card.invested { border-left: 4px solid #b7791f; background: #fffdf6; }
+.card:hover { box-shadow: 0 4px 12px rgba(26,39,68,0.08); border-color: #c9d3e3; }
+.card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #eef2f9; }
+.card-rank { font-size: 11px; background: #1a2744; color: #fff; padding: 3px 9px; border-radius: 12px; font-weight: 700; margin-right: 8px; }
+.card-name { font-size: 15px; font-weight: 700; color: #1a2744; margin-bottom: 2px; }
+.card-name-en { font-size: 11px; color: #8089a0; font-weight: 400; }
+.card-aum { text-align: right; flex-shrink: 0; }
+.card-aum .num { font-size: 18px; font-weight: 700; color: #2c7a7b; }
+.card-aum .unit { font-size: 11px; color: #5a6378; }
+.card-section { margin-bottom: 9px; }
+.card-section .label { font-size: 11px; color: #5a6378; font-weight: 600; letter-spacing: 0.3px; margin-bottom: 4px; text-transform: uppercase; }
+.card-section .content { font-size: 12.5px; color: #2a2f3e; line-height: 1.55; }
+.card-section .content strong { color: #1a2744; font-weight: 600; }
+.deals-list { list-style: none; margin-top: 2px; }
+.deals-list li { font-size: 12px; padding: 3px 0; color: #2a2f3e; display: flex; gap: 8px; }
+.deals-list li::before { content: "▸"; color: #8089a0; flex-shrink: 0; }
+.deals-list .deal-name { font-weight: 600; color: #1a2744; }
+.deals-list .deal-meta { color: #5a6378; font-size: 11px; }
+.note-box { background: #fff8e6; border-left: 3px solid #b7791f; padding: 12px 16px; border-radius: 6px; font-size: 12px; color: #4a5378; margin-top: 16px; line-height: 1.6; }
+.note-box strong { color: #1a2744; }
+footer { text-align: center; font-size: 11px; color: #8089a0; margin-top: 32px; padding-top: 16px; border-top: 1px solid #e3e7f0; line-height: 1.7; }
+@media (max-width: 1100px) { .heatmap .hm-header, .heatmap .hm-row { grid-template-columns: 140px repeat(10, 1fr); } .aum-chart .aum-header, .aum-chart .aum-row { grid-template-columns: 32px 160px 1fr 100px 240px; } }
+@media (max-width: 980px) { .kpi-row { grid-template-columns: repeat(2, 1fr); } .two-col, .three-col { grid-template-columns: 1fr; } .card-grid { grid-template-columns: 1fr; } }
+/* Due Diligence Tracker Styles */
+
+/* Date-grouped Insight Synthesis */
+
+/* Report·Day selector controls */
+
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <h1>글로벌 사모대출(PD) 상위 30개사 통합 인텔리전스 대시보드 <span style="font-size:13px; opacity:0.7;" data-mk="h1Sub"></span></h1>
+  <div class="subtitle">시장 매크로(PC AUM·Dry Powder·BDC 환매·디폴트율) · Total PC AUM 리그테이블 · AUM 분포(익스포저) · 전략·섹터 · Flagship 성과(Net Yield·Loss·Default·MOIC) · 펀드레이징 · Workout HOF · 리스크 · GP 상세</div>
+  <div class="meta" data-mk="metaLine"></div>
+</div>
+
+<div class="toc">
+  <a href="#macro">① PD 시장 매크로</a>
+  <a href="#league">② 리그테이블</a>
+  <a href="#aumdist">③ AUM·익스포저</a>
+  <a href="#ourpd">④ 당사 보유 PD</a>
+  <a href="#strategy">⑤ 전략·섹터</a>
+  <a href="#performance">⑥ Flagship 성과</a>
+  <a href="#fundraise">⑦ 펀드레이징</a>
+  <a href="#exit">⑧ Workout·회수 HOF</a>
+  <a href="#risk">⑨ 리스크</a>
+  <a href="#detail">⑩ GP 상세</a>
+</div>
+
+<div class="kpi-row">
+  <div class="kpi accent-1"><div class="label" data-mk="kpis.0.label"></div><div class="value"><span data-mk="kpis.0.value"></span><span style="font-size:13px;color:#5a6378;" data-mk="kpis.0.unit"></span></div><div class="note" data-mk="kpis.0.note"></div></div>
+  <div class="kpi accent-2"><div class="label" data-mk="kpis.1.label"></div><div class="value"><span data-mk="kpis.1.value"></span><span style="font-size:13px;color:#5a6378;" data-mk="kpis.1.unit"></span></div><div class="note" data-mk="kpis.1.note"></div></div>
+  <div class="kpi accent-3"><div class="label" data-mk="kpis.2.label"></div><div class="value"><span data-mk="kpis.2.value"></span><span style="font-size:13px;color:#5a6378;" data-mk="kpis.2.unit"></span></div><div class="note" data-mk="kpis.2.note"></div></div>
+  <div class="kpi accent-4"><div class="label">자사 출자 글로벌 PC GP</div><div class="value"><span id="invGpCount">6</span><span style="font-size:13px;color:#5a6378;">개사</span></div><div class="note">Top 30 中 직접 매칭</div></div>
+  <div class="kpi accent-5" id="topPdKpi"><div class="label">자사 PD 약정</div><div class="value">—</div><div class="note">—</div></div>
+</div>
+
+<div class="section" id="macro">
+  <div class="section-title">① 글로벌 PD 시장 매크로 (Global Private Credit Market Trend) <span class="badge" data-mk="macro.badge"></span></div>
+  <div class="section-source" data-mk="macro.source"></div>
+  <div class="section-subtitle" data-mk="macro.subtitle"></div>
+  <div class="two-col">
+    <div>
+      <h4 style="font-size:12px; color:#5a6378; margin-bottom:8px; font-weight:600;">▣ 글로벌 PC 전체 AUM 추이 (단위: 조 USD)</h4>
+      <div class="chart-wrap-sm"><canvas id="macroChart"></canvas></div>
+    </div>
+    <div>
+      <h4 style="font-size:12px; color:#5a6378; margin-bottom:8px; font-weight:600;">▣ Direct Lending Dry Powder vs. Deployed (B USD)</h4>
+      <div class="chart-wrap-sm"><canvas id="dryPowderChart"></canvas></div>
+    </div>
+  </div>
+  <div class="three-col" style="margin-top:18px;">
+    <div style="background:#f5f6fa; padding:14px 16px; border-radius:8px;"><div style="font-size:11px;color:#5a6378;font-weight:600;" data-mk="macro.boxes.0.label"></div><div style="font-size:22px;font-weight:700;color:#1a2744;margin-top:4px;" data-mk="macro.boxes.0.value"></div><div style="font-size:10.5px;color:#5a6378;margin-top:4px;" data-mk="macro.boxes.0.note"></div></div>
+    <div style="background:#f5f6fa; padding:14px 16px; border-radius:8px;"><div style="font-size:11px;color:#5a6378;font-weight:600;" data-mk="macro.boxes.1.label"></div><div style="font-size:22px;font-weight:700;color:#1a2744;margin-top:4px;" data-mk="macro.boxes.1.value"></div><div style="font-size:10.5px;color:#5a6378;margin-top:4px;" data-mk="macro.boxes.1.note"></div></div>
+    <div style="background:#f5f6fa; padding:14px 16px; border-radius:8px;"><div style="font-size:11px;color:#5a6378;font-weight:600;" data-mk="macro.boxes.2.label"></div><div style="font-size:22px;font-weight:700;color:#1a2744;margin-top:4px;" data-mk="macro.boxes.2.value"></div><div style="font-size:10.5px;color:#5a6378;margin-top:4px;" data-mk="macro.boxes.2.note"></div></div>
+  </div>
+  <div class="note-box">
+    <span data-mk="macro.insight"></span>
+  </div>
+</div>
+
+<div class="section" id="league">
+  <div class="section-title">② 글로벌 PD 운용사 Total PC AUM 리그테이블 Top 20 <span class="badge" data-mk="league.badge"></span></div>
+  <div class="section-source" data-mk="league.source"></div>
+  <table class="tbl">
+    <thead><tr><th>순위</th><th>운용사</th><th>구분</th><th class="num">PC AUM (USD bn)</th><th class="num" style="width:240px;">규모 비교</th><th>CEO / 핵심 임원</th></tr></thead>
+    <tbody id="leagueTableBody"></tbody>
+  </table>
+</div>
+
+<div class="section" id="aumdist">
+  <div class="section-title">③ AUM 분포 (상위 30개사) · 자사 PC 익스포저 통합 <span class="badge">자사 출자 GP는 <span style="color:#b7791f;">⬛ 강조</span> 표기</span></div>
+  <div class="section-source" data-mk="aumdist.source"></div>
+  <div class="section-subtitle" data-mk="aumdist.subtitle"></div>
+  <div class="aum-chart">
+    <div class="aum-header">
+      <div>#</div>
+      <div>운용사</div>
+      <div>PC AUM 막대 (USD bn)</div>
+      <div>Total AUM</div>
+      <div>자사 익스포저 (모펀드 · 약정 억원)</div>
+    </div>
+    <div id="aumChartBody"></div>
+  </div>
+  <div class="note-box">
+    <strong>※ 자사 PC 익스포저 산정 기준 (최신 분기 대체투자원장)</strong><br>
+    0) 아래 ③ 인라인 표기는 <strong>PD Top 30 GP 에 매핑되는 건만</strong> 표시됨. 전체 보유 내역은 <strong>④ 당사 보유 PD 현황</strong> 참조.<br>
+    1) <span class="exp-tag credit">사모대출</span> 글로벌 GP의 Private Credit 펀드 — KKR Vector(현대인베) / KB Oaktree Ops 3호 / 삼성 NB 1호 / 현대인베 APOGEM 북미 / FORTRESS FCO VI / TCW Rescue II 총 6종<br>
+    ※ 한화 GLOBAL PD 1~3호 등 한화자산운용 Captive PD 펀드는 한국 운용 펀드이므로 본 글로벌 GP 매핑에서 제외.
+  </div>
+</div>
+
+<div class="section" id="ourpd">
+  <div class="section-title">④ 당사 보유 PD 현황 (Our Private Debt Holdings) <span class="badge" id="holdBadge">—</span></div>
+  <div class="section-source"><strong>출처:</strong> 자사 대체투자원장(<span id="holdLedger">—</span>), RAW 시트 · <strong>투자대상2='사모사채'</strong> 기준 추출(<strong>통화 무관</strong>) · 실제 투자일자는 '최초대출일자'(최초 인출일) 기준 · 분류 규칙은 <code>_data/README.md</code></div>
+  <div class="section-subtitle">당사가 보유한 <strong>해외(글로벌) 사모사채(Private Debt)</strong> 펀드 내역. <strong>약정금액 단위는 억원</strong>, 약정금액 내림차순 정렬. <strong>실제 투자일자</strong>는 최초 인출(최초대출일자) 기준.</div>
+  <div class="kpi-row" id="holdKpi" style="grid-template-columns:repeat(2,1fr);margin-bottom:16px;"></div>
+  <table class="tbl">
+    <thead><tr><th style="width:48px;text-align:center;">#</th><th>펀드명</th><th style="text-align:center;width:110px;">실제 투자일자</th><th class="num">약정금액 (억원)</th></tr></thead>
+    <tbody id="holdBody"></tbody>
+    <tfoot id="holdFoot"></tfoot>
+  </table>
+  <div class="note-box" style="margin-top:12px;">
+    <strong>※ 집계 기준</strong><br>
+    1) RAW 시트에서 <strong>투자대상2='사모사채'</strong> 인 건을 <strong>통화 구분 없이</strong> 전건 집계 (2026-09-09 규칙 개정 — 원화 표시 국내 PD 포함).<br>
+    2) 금액 단위는 모두 <strong>억원</strong>(원화 환산 후 ÷10⁸), 소수 첫째자리 반올림.<br>
+    3) <strong>실제 투자일자</strong>는 RAW 시트의 '최초대출일자'(최초 인출일) 기준이며, 약정일과 상이할 수 있음.
+  </div>
+</div>
+
+<div class="section" id="strategy">
+  <div class="section-title">⑤ 전략·섹터 프로파일링 (PD Strategy × Sector Exposure) <span class="badge">상위 20개사</span></div>
+  <div class="section-source"><strong>출처:</strong> 각 GP IR 자료·2025 Investor Day Presentation · PDI Strategy Analysis 2025 · Bain & Co. PC Outlook 2026 Sector Breakdown · 자사 자체 분류 (전략·섹터 강도는 자사 PD 자문역량 종합 판단)</div>
+  <div class="section-subtitle">GP별 주력 PD 전략 분류 (Direct Lending·Mezz·Distress·Specialty·CLO·BDC·ABF·NAV·Insurance·GP Stakes·RE Debt 등), Sponsored vs Non-sponsored 비중, 지역, 평균 deal size.</div>
+  <h4 style="font-size:13px;color:#1a2744;margin:8px 0 10px;font-weight:700;">▣ 상위 20개사 PD 전략 히트맵 (Sponsored DL·Non-sponsored·Mezz·Distress·CLO·RE Debt·ABF·NAV/GP Fin·BDC·Insurance Cap)</h4>
+  <div style="overflow-x:auto;"><div class="heatmap" id="heatmap"></div></div>
+  <div style="display:flex; gap:14px; margin-top:10px; font-size:11px; color:#5a6378; align-items:center;">
+    <span>강도:</span>
+    <span class="hm-cell h0" style="padding:3px 8px;">無</span>
+    <span class="hm-cell h1" style="padding:3px 8px;">★</span>
+    <span class="hm-cell h2" style="padding:3px 8px;">★★</span>
+    <span class="hm-cell h3" style="padding:3px 8px;">★★★</span>
+    <span class="hm-cell h4" style="padding:3px 8px;">★★★★</span>
+    <span class="hm-cell h5" style="padding:3px 8px;">★★★★★</span>
+  </div>
+  <h4 style="font-size:13px;color:#1a2744;margin:24px 0 10px;font-weight:700;">▣ GP별 전략 분류 · 평균 Deal Size · 지역 비중</h4>
+  <table class="tbl">
+    <thead><tr><th>운용사</th><th>주력 전략</th><th>평균 Deal Size</th><th>지역</th><th>대표 섹터</th><th>자사 익스포저</th></tr></thead>
+    <tbody id="strategyTableBody"></tbody>
+  </table>
+  <div class="two-col" style="margin-top:20px;">
+    <div><h4 style="font-size:13px;color:#1a2744;margin:0 0 10px;font-weight:700;">▣ 전략별 GP 분포</h4><div class="chart-wrap-sm"><canvas id="strategyChart"></canvas></div></div>
+    <div><h4 style="font-size:13px;color:#1a2744;margin:0 0 10px;font-weight:700;">▣ 섹터별 GP 노출 수 (강도 3 이상)</h4><div class="chart-wrap-sm"><canvas id="sectorChart"></canvas></div></div>
+  </div>
+</div>
+
+<div class="section" id="performance">
+  <div class="section-title">⑥ Flagship Fund 성과 트래커 (Net Yield · Loss Ratio · Default Rate · MOIC) <span class="badge">PD-specific 지표</span></div>
+  <div class="section-source" data-mk="perf.source"></div>
+  <div class="section-subtitle">상위 GP별 직전 2~3개 vintage Flagship 펀드의 <strong>Net Yield (LP 기준 순수익률)</strong>, <strong>Loss Ratio</strong> (누적 손실률), <strong>Default Rate</strong> (디폴트율), <strong>Gross MOIC</strong>. PD는 PE와 달리 yield·loss·default가 핵심 지표.</div>
+  <table class="perf-tbl">
+    <thead><tr><th style="width:20%;">운용사 / Flagship</th><th style="width:8%;">Vintage</th><th class="num" style="width:11%;">Fund Size</th><th class="num" style="width:9%;">Net Yield</th><th class="num" style="width:9%;">Loss Ratio</th><th class="num" style="width:9%;">Default Rate</th><th class="num" style="width:8%;">MOIC</th><th style="width:26%;">비고</th></tr></thead>
+    <tbody id="perfTableBody"></tbody>
+  </table>
+  <div class="note-box">
+    <span data-mk="perf.note"></span>
+  </div>
+</div>
+
+<div class="section" id="fundraise">
+  <div class="section-title">⑦ 펀드레이징 라이브 트래커 <span class="badge" data-mk="fundraise.badge"></span></div>
+  <div class="section-source" data-mk="fundraise.source"></div>
+  <div class="section-subtitle">보도 시점 기준 모집 중이거나 클로징을 마친 글로벌 메가 PD 블라인드 펀드.</div>
+  <table class="tbl">
+    <thead><tr><th>운용사</th><th>펀드명/호수</th><th class="num">목표 사이즈</th><th class="num">진척률</th><th>주요 전략·지역</th><th>상태</th></tr></thead>
+    <tbody id="fundraiseTableBody"></tbody>
+  </table>
+</div>
+
+<div class="section" id="exit">
+  <div class="section-title">⑧ Workout·회수 Hall of Fame <span class="badge">PD-specific 성공 사례</span></div>
+  <div class="section-source" data-mk="exit.source"></div>
+  <div class="section-subtitle">최근 17년간(GFC 이후) 글로벌 대표 Workout·회수 사례. Distressed Credit·Rescue Financing 능력 평가 참고용.</div>
+  <div class="hof-grid" id="hofGrid"></div>
+</div>
+
+<div class="section" id="risk">
+  <div class="section-title">⑨ 리스크 트래커 <span class="badge" data-mk="risk.badge"></span></div>
+  <div class="section-source" data-mk="risk.source"></div>
+  <div class="section-subtitle" data-mk="risk.subtitle"></div>
+  <div id="riskList"></div>
+</div>
+
+<div class="section" id="detail">
+  <div class="section-title">⑩ 글로벌 PD 운용사 상세 카드 <span class="badge">자사 출자 GP <span style="color:#b7791f;">⬛ 강조</span></span></div>
+  <div class="section-source" data-mk="detail.source"></div>
+  <div class="controls">
+    <input type="text" id="searchInput" placeholder="운용사명·창업자·포트폴리오로 검색...">
+    <span class="lbl">정렬:</span>
+    <select id="sortSelect">
+      <option value="rank">순위순</option>
+      <option value="aum">AUM 큰 순</option>
+      <option value="exposure">자사 익스포저 큰 순</option>
+      <option value="name">운용사명 가나다순</option>
+    </select>
+  </div>
+  <div class="tier-tabs">
+    <div class="tier-tab active" data-tier="all">전체 30</div>
+    <div class="tier-tab" data-tier="invested">자사 출자 GP만</div>
+    <div class="tier-tab" data-tier="tier1">Tier 1 (1~6위, 200B+)</div>
+    <div class="tier-tab" data-tier="tier2">Tier 2 (7~12위, 95~200B)</div>
+    <div class="tier-tab" data-tier="tier3">Tier 3 (13~17위, 60~95B)</div>
+    <div class="tier-tab" data-tier="tier4">Tier 4 (18~23위, 40~60B)</div>
+    <div class="tier-tab" data-tier="tier5">Tier 5 (24~30위, <40B)</div>
+  </div>
+  <div class="card-grid" id="cardGrid"></div>
+</div>
+
+<footer>
+  본 자료는 공개된 PDI 200·Preqin·Bain·각 GP 공시(10-K/20-F/Annual Report)·언론보도와 자사 내부 Alternative Monitoring 자료를 결합한 참고자료이며, 투자판단의 근거자료가 아닙니다.<br>
+  <span data-mk="footerSources"></span>
+</footer>
+
+</div>
+
+<script>
+// ============= EXPOSURE DATA (from _data/대체투자원장/, 최신 분기) =============
+const exposureData = {"5": {"type": "credit", "funds": [{"name": "현대인베 KKR VECTOR 대출 펀드", "commit": 117.8, "cat": "Direct Lending"}]}, "6": {"type": "credit", "funds": [{"name": "KB OAKTREE OPPORTUNITIES 3호 (Oaktree Distressed/Opp)", "commit": 267.1, "cat": "Distressed Credit"}]}, "21": {"type": "credit", "funds": [{"name": "삼성 NB 전문투자형 사모투자신탁 제1호", "commit": 115.1, "cat": "Direct Lending"}]}, "22": {"type": "credit", "funds": [{"name": "현대인베스트 APOGEM 북미 사모대출 (NY Life)", "commit": 198.4, "cat": "Direct Lending"}]}, "26": {"type": "credit", "funds": [{"name": "FORTRESS FCO VI", "commit": 205.4, "cat": "Distressed Credit"}]}, "27": {"type": "credit", "funds": [{"name": "TCW RESCUE FINANCING II", "commit": 278.9, "cat": "Distressed Credit·Rescue"}]}};
+function totalCommit(rank) { const e=exposureData[rank]; if(!e) return 0; return e.funds.reduce((s,f)=>s+f.commit,0); }
+// ============= ④ 당사 보유 PD 현황 (원장 기반) =============
+const holdings = [{"name": "DB ADAMS STREET 일반사모투자신탁제2호", "first": "2025.11.28", "ccy": "USD", "commit": 293.7}, {"name": "TCW RESCUE FINANCING II", "first": "2025.06.06", "ccy": "USD", "commit": 278.9}, {"name": "KB OAKTREE OPPORTUNITIES 3호(OPPS XII)", "first": "2024.10.21", "ccy": "USD", "commit": 267.1}, {"name": "FORTRESS CREDIT OPPORTUNITIES VI", "first": "2025.07.30", "ccy": "USD", "commit": 205.4}, {"name": "현대인베스트 APOGEM 북미 사모대출", "first": "2023.06.29", "ccy": "USD", "commit": 198.4}, {"name": "KB 판테온 PD 세컨더리 1호", "first": "2024.09.24", "ccy": "USD", "commit": 133.5}, {"name": "현대인베 KKR VECTOR 대출 펀드", "first": "2020.09.18", "ccy": "USD", "commit": 117.8}, {"name": "삼성 NB 전문투자형 사모투자신탁 제1호", "first": "2018.12.20", "ccy": "USD", "commit": 115.1}, {"name": "신한 GLOBAL CREDIT STRATEGY 전문투자형 사모투자신탁 1호", "first": "2018.09.18", "ccy": "USD", "commit": 113.5}, {"name": "KB 메자닌캐피탈 4호", "first": "2023.06.02", "ccy": "KRW", "commit": 100.0}];
+const holdMeta = {"asOf": "202606", "asOfLabel": "2026.06말", "ledger": "대체투자원장_202606.xlsx", "marketAsOf": "2026.3Q", "marketUpdated": "2026-12-09"};
+// ============= 시장 해설 문구 (data/market.json — 분기 갱신 대상) =============
+const market = {"title": "글로벌 PD 상위 30개사 통합 인텔리전스 대시보드 v4 (2026.3Q 실적 · 2026.12 기준 · 자사 PC 익스포저 통합)", "h1Sub": "v4 · 2026.3Q 실적 반영 (2026.12 기준) · 자사 PC 익스포저 통합·BDC 환매 사이클·디폴트율 사상 최고·SW 마크다운", "metaLine": "데이터 기준: 2026.3Q 운용사 공시(실적발표·10-Q, 2026.10~11) + 시장지표 2026.11, 환산 1USD=1,380KRW | 자사 PC 익스포저: {asOfLabel} 대체투자원장(최신 입고분) | 갱신: 2026.12.09", "kpis": [{"label": "글로벌 PC 시장 AUM", "value": "3.5", "unit": "조 USD", "note": "ACC 2025 (2024말) · Preqin 2030E 4.5조"}, {"label": "DL 펀드레이징 (2026.1~3Q)", "value": "129", "unit": "B USD", "note": "Preqin · +35% YoY, 2016년 이후 동기 최대"}, {"label": "비상장 BDC 환매요청률 (2026.3Q)", "value": "10~15", "unit": "%", "note": "ADS 14.7·ASIF 약 13·BCRED 약 10% — 5% 한도 유지, 요청 대비 30~50% 충족"}], "macro": {"badge": "2026.3Q 실적 · 2026.11", "source": "<strong>출처:</strong> 각 GP 2026.3Q 실적발표·10-Q (2026.10~11) · Fitch US Private Credit Default Rate (2026.10 TTM 6.2%·3Q 6.3%) · Moody's Private Credit Sector In-Depth (2026.10) · PitchBook LCD (3Q DL 집행·BSL 리파이낸싱) · Preqin (DL 펀드레이징 1~9월) · Dakota Global Private Credit Review Q3 2026 · With Intelligence PC Fundraising Report H1 2026 · BIS Bulletin No.128 (2026.07) · ACC/AIMA Financing the Economy 2025 ($3.5조) · 각 비상장 BDC 공개매수 공시(SEC)", "subtitle": "글로벌 PC AUM 추이 및 Dry Powder 수준. 2026 하반기 핵심 동향: 디폴트율 6.3% 사상 최고(Fitch 3Q TTM) / 비상장 BDC 환매요청 10~15% 지속·5% 한도 유지 / DL 펀드레이징 $129B(1~9월) vs 美 신규 집행 -28% / BSL 시장으로의 리파이낸싱 유출 / 소프트웨어 대출 마크다운 집중 / 메가 GP 크레딧 AUM 확대(Apollo $870B·Ares $446B).", "boxes": [{"label": "2026.3Q 美 Direct Lending 신규 집행", "value": "49.8B$ <span style=\"font-size:12px;color:#c0392b;\">▼ -28% YoY</span>", "note": "PitchBook LCD. 3Q 중 DL→BSL 리파이낸싱 $16.4B vs BSL→DL $2.6B — 우량 차주의 BSL 이탈"}, {"label": "디폴트율 (Fitch PCDR, TTM)", "value": "<span style=\"color:#c0392b;\">6.3%</span> <span style=\"font-size:12px;color:#c0392b;\">▲ 사상 최고(3Q)</span>", "note": "2Q 6.0%→3Q 6.3%→10월 6.2%. PIK·이자유예가 디폴트 이벤트의 49%. Moody's 신용평가 기반 5.8%"}, {"label": "글로벌 PC 펀드레이징 (2026 YTD)", "value": "<span style=\"color:#2c7a7b;\">278.8B$</span> <span style=\"font-size:12px;color:#2c7a7b;\">3Q 89.8B</span>", "note": "Dakota 집계 · 3Q -27% QoQ. 상반기 $190B(+53% YoY, With Intelligence) — 대형 GP 쏠림, 집행이 병목"}], "insight": "<strong>2026.3Q PD 시장 핵심 인사이트</strong> ① <strong>디폴트율 사상 최고</strong> — Fitch PCDR 3Q TTM 6.3%(2Q 6.0%), 10월 6.2%로 소폭 하락. 만기연장·이자유예·PIK 전환이 디폴트 이벤트의 대부분. ② <strong>비상장 BDC 환매 압력 지속</strong> — 3Q 환매요청 ADS 14.7%(2Q 16.8%)·ASIF 약 13%·BCRED 약 10%, 모두 5% 한도 유지. 요청 대비 충족률 OTIC 12.8%·OCIC 29.8%·ADS 33.9%·HLEND 43.7%·BCRED 49.9%. BCRED 최근 회차 요청 약 9%로 완화 조짐. 2차시장에서 ADS 30%·ASIF 15% 할인 매입 제안(Cox Capital) 등장. ③ <strong>펀드레이징–집행 괴리</strong> — DL 펀드레이징 1~9월 $129B(+35% YoY)로 2016년 이후 최대, 반면 3Q 美 DL 집행 $49.8B(-28% YoY)·BSL 리파이낸싱 유출. ④ <strong>소프트웨어 마크다운</strong> — BDC 소프트웨어 대출의 81%가 연중 마크다운(비SW 40%), 1L SW 대출 평균 평가 원가 대비 ~97%(2Q). 2025.4Q 이후 PC 미실현손실의 약 2/3가 SW. ⑤ <strong>메가 GP 크레딧 AUM 확대</strong> — Apollo Credit $870B(1Q $723B)·Ares Credit $446B(+14% YoY)·Carlyle Global Credit $207B·Blue Owl Credit $163B. ⑥ <strong>KKR FSK 안정화 국면</strong> — 3Q NAV $18.28(2Q $18.30), Non-accrual 3.4%(공정가치)·6.4%(원가), 자문사 인센티브 수수료 50% 면제(~2027.1Q). ⑦ <strong>대형 클로징</strong> — Hayfin DLF V €15B+(2026.07, 목표 €8B+ 상회)·Barings 글로벌 DL $19B+(2026.05)·Churchill SLP V $16B+(2026.01)·Crescent DL IV $10.8B·Ares Pathfinder III $8.5B. Ares SDL IV+Core 1차 클로징 $8B+(2026.10, 목표 $10B). ⑧ <strong>Brookfield, Oaktree 잔여 지분 인수 완료</strong>(26%, $3B) — 통합 크레딧 플랫폼. ⑨ <strong>Goldman 비상장 BDC 3Q 환매요청 2%</strong>로 5% 한도 하회 지속 — 운용사별 차별화 뚜렷."}, "charts": {"aum": {"label": "글로벌 PC AUM (조USD, ACC 광의 기준)", "labels": ["2021", "2022", "2023", "2024", "2025E", "2026E"], "data": [2.1, 2.5, 2.9, 3.5, 3.9, 4.3], "colors": ["#1a2744", "#1a2744", "#1a2744", "#1a2744", "#1a2744", "#b7791f"]}, "dp": {"labels": ["2021", "2022", "2023", "2024", "2025", "2026.1Q"], "deployed": [140, 170, 200, 260, 230, 32], "dry": [200, 230, 260, 290, 315, 310]}}, "league": {"badge": "PDI 200 2025 순위 · AUM 2026.3Q 공시 반영", "source": "<strong>출처:</strong> PDI 200 2025 (Private Debt Investor, 5-year capital raised 기준 순위) · 각 GP 2026.3Q 실적발표·10-Q (2026.10~11) · 각 GP 홈페이지 AUM 공시 · ※ PEI Private Credit 200 2026판(2021~2025 모집액, 2026.09) 순위는 미반영"}, "aumdist": {"source": "<strong>출처:</strong> 각 GP 2026.3Q 실적발표·10-Q (2026.10~11) · 각 GP 홈페이지 AUM 공시 · PDI 200 2025 · 자사 대체투자원장 (최신 입고분)", "subtitle": "상위 30개사 Total PC AUM과 자사 PC 출자 현황을 한 화면에 매핑. <strong>Apollo 870B$·Ares 446B·BX Credit 432B·KKR 329B 등 메가 GP는 막대를 400B 수준에서 캡 처리</strong>. 자사 익스포저는 모두 <strong>해외재간접(국내 운용사 모펀드 경유)</strong> 형태로 직접 출자는 없음."}, "perf": {"source": "<strong>출처:</strong> 각 GP 2025 Annual Report·10-K·20-F의 펀드별 공시 · PDI Performance Watch 2025.Q4 · Preqin Pro PC Analytics 2026.Q1 · 美 공공연금 보고서 (CalPERS·CalSTRS·State of Oregon 2025.12 LP Quarterly)", "note": "<strong>해석 가이드</strong> ① <strong>Net Yield</strong> (LP 기준 연환산 순수익률): Senior DL 평균 8~10%, Mezz 11~14%, Distressed 13~16%. ② <strong>Loss Ratio</strong> (누적 손실률): 1% 미만 우수, 2%+는 주의. ③ <strong>Default Rate</strong> (디폴트율): 1.5~2.5% 정상, 5%+는 적색. ④ <strong>MOIC</strong>: 만기 펀드 1.3x+가 양호. <span style=\"color:#2c7a7b;font-weight:600;\">녹색</span>=우수 (Net Yield 10%+), <span style=\"color:#b7791f;font-weight:600;\">황색</span>=Median (8~10%), <span style=\"color:#c0392b;font-weight:600;\">적색</span>=Below (<8%·Default 5%+), <span style=\"color:#8089a0;font-style:italic;\">회색</span>=Early-stage (J-Curve, 평가 유보). <strong>주의:</strong> <strong>KKR FSK Non-accrual 6.4%(원가 기준, 2026.3Q)</strong>·<strong>ADS Default 4.5% 신호등 적색</strong>. 본 자료의 수치는 보도 시점 기준 추정치 포함, 실제 출자심사 시 최신 LP Report 재확인 필요."}, "fundraise": {"badge": "2025~2026 모집 · 2026.11 갱신", "source": "<strong>출처:</strong> 각 GP 보도자료·실적발표 (2026.01~11) · With Intelligence PC Fundraising Report H1 2026 · Alternative Credit Investor · Bloomberg · Reuters · 각 비상장 BDC 공개매수 공시(SEC)"}, "exit": {"source": "<strong>출처:</strong> 각 GP 공시·IR 자료 · Bloomberg PE Deals Database · Reuters Deal Watch · Wall Street Journal·Financial Times PC Recoveries 2008~2025 보도 · S&P LCD"}, "risk": {"badge": "LP 실사 체크리스트 · 2026.3Q BDC 환매·디폴트 이벤트 통합", "source": "<strong>출처:</strong> SEC EDGAR (10-Q·8-K·공개매수 공시) · Fitch PCDR (2026.10) · Moody's (2026.10) · Reuters · Bloomberg · Houlihan Lokey·BlackRock PC Outlook (SW 마크다운) · 자사 자체 종합", "subtitle": "공개 보도된 글로벌 PC GP 관련 환매·디폴트·인수·핵심인력 이슈. <strong>2026.3Q BDC 환매 사이클·디폴트율 사상 최고·SW 마크다운 이벤트 통합</strong>. 출자심사 시 추가 확인 필요."}, "detail": {"source": "<strong>출처:</strong> 각 GP 공식 웹사이트 (Leadership 페이지) · LinkedIn (Senior Executives) · Bloomberg Executive Profiles · 각 GP 2025 Annual Report 인력 섹션 · Pitchbook GP Profiles 2026.Q1 · 보도자료 (2024~2026)"}, "footerSources": "주요 출처: 각 GP 2026.3Q 실적발표·10-Q (2026.10~11) · PDI 200 2025 · Fitch PCDR (2026.10) · Moody's PC Sector In-Depth (2026.10) · PitchBook LCD · Preqin · Dakota PC Review Q3 2026 · With Intelligence H1 2026 · BIS Bulletin No.128 · Bain &amp; Co. Global PC Outlook 2026 · 자사 {ledger}"};
+(function(){
+  const sub = s => String(s).replace(/\{ledger\}/g, holdMeta.ledger||'').replace(/\{asOfLabel\}/g, holdMeta.asOfLabel||'');
+  const get = p => p.split('.').reduce((o,k)=> (o==null? o : o[k]), market);
+  document.querySelectorAll('[data-mk]').forEach(el => { const v = get(el.dataset.mk); if (v != null) el.innerHTML = sub(v); });
+  if (market.title) document.title = sub(market.title);
+  const inv = Object.values(exposureData).filter(e => e.funds.some(f => f.commit > 0)).length;
+  const ic = document.getElementById('invGpCount'); if (ic) ic.textContent = inv;
+})();
+(function(){
+  const f1 = x => x.toLocaleString('ko-KR',{minimumFractionDigits:1, maximumFractionDigits:1});
+  const tc = holdings.reduce((s,h)=>s+h.commit,0);
+  document.getElementById('holdBadge').textContent = holdMeta.asOfLabel + ' 기준 · PD ' + holdings.length + '개 펀드';
+  const le = document.getElementById('holdLedger'); if (le) le.textContent = holdMeta.ledger;
+  document.getElementById('holdKpi').innerHTML =
+    '<div class="kpi accent-1"><div class="label">PD 펀드 수</div><div class="value">' + holdings.length + '<span style="font-size:13px;color:#5a6378;">개</span></div><div class="note">사모사채 · 통화 무관</div></div>'
+  + '<div class="kpi accent-2"><div class="label">총 약정금액</div><div class="value">' + f1(tc) + '<span style="font-size:13px;color:#5a6378;">억원</span></div><div class="note">Total Commitment</div></div>';
+  document.getElementById('holdBody').innerHTML = holdings.map((h,i)=>
+    '<tr><td class="rank-cell">' + (i+1) + '</td>'
+    + '<td class="name-cell">' + h.name + (h.ccy!=='USD' ? ' <span class="exp-tag" style="font-size:8.5px;background:#eef1f6;color:#5a6378;">' + h.ccy + '</span>' : '') + '</td>'
+    + '<td style="text-align:center;color:#5a6378;font-variant-numeric:tabular-nums;">' + h.first + '</td>'
+    + '<td class="amt-cell">' + f1(h.commit) + '</td></tr>').join('');
+  const topK = document.getElementById('topPdKpi');
+  if (topK) topK.innerHTML = '<div class="label">자사 PD 약정</div><div class="value">' + Math.round(tc).toLocaleString('ko-KR')
+    + '<span style="font-size:13px;color:#5a6378;">억원</span></div><div class="note">' + holdings.length + '종 PD 펀드 (' + holdMeta.asOfLabel + ')</div>';
+  document.getElementById('holdFoot').innerHTML =
+    '<tr style="background:#1a2744;color:#fff;font-weight:700;"><td colspan="3" style="padding:9px 11px;text-align:right;">합계 (' + holdings.length + '개 PD 펀드)</td>'
+    + '<td class="amt-cell" style="color:#fff;">' + f1(tc) + '</td></tr>';
+})();
+
+const expTypeMap = { credit:{cls:"credit",label:"사모대출"}, indirect:{cls:"indirect",label:"재간접"}, direct:{cls:"direct",label:"직접"} };
+
+// ============= Macro Charts =============
+new Chart(document.getElementById('macroChart'), {
+  type: 'bar',
+  data: { labels: market.charts.aum.labels, datasets: [{ label: market.charts.aum.label, data: market.charts.aum.data, backgroundColor: market.charts.aum.colors, borderRadius:3 }] },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{ y:{beginAtZero:true, grid:{color:'#eef2f9'}}, x:{grid:{display:false}}}}
+});
+new Chart(document.getElementById('dryPowderChart'), {
+  type: 'bar',
+  data: { labels: market.charts.dp.labels,
+    datasets: [
+      { label:'Deployed Direct Lending', data: market.charts.dp.deployed, backgroundColor:'#2c7a7b', stack:'a' },
+      { label:'Dry Powder', data: market.charts.dp.dry, backgroundColor:'#b7791f', stack:'a' }
+    ] },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{font:{size:10}}}}, scales:{ y:{stacked:true, beginAtZero:true, grid:{color:'#eef2f9'}}, x:{stacked:true, grid:{display:false}}}}
+});
+
+// ============= League Table (Top 20) =============
+const leagueData = [{"rank": 1, "prev": 1, "name": "Ares Management", "nameEn": "Ares Management Corp.", "type": "us-listed", "aum_b": 446, "aum_display": "446 bn$ (Credit AUM 2026.3Q)", "aum_detail": "Credit AUM $446.3B (2026.3Q, +14% YoY · 전사 $690.6B). SDL IV+Core 1차 클로징 $8B+(2026.10). 세계 최대 PC 운용사. 자사 출자: KB ARES IDF IV", "chief": "Michael Arougheti (CEO)"}, {"rank": 2, "prev": 2, "name": "HPS Investment Partners", "nameEn": "HPS Investment Partners LLC", "type": "us-private", "aum_b": 190, "aum_display": "190 bn$", "aum_detail": "Direct Lending·Specialty Lending·Liquid Credit·Strategic Investments. BlackRock $12B 인수 완료(2026)·자회사 편입. NY 본사", "chief": "Scott Kapnick (CEO)·Scot French·Mike Patterson (Governing Partners)"}, {"rank": 3, "prev": 3, "name": "Blackstone Credit", "nameEn": "Blackstone Credit & Insurance", "type": "us-listed", "aum_b": 432, "aum_display": "432 bn$ (Credit+Insurance, 2026.1Q)", "aum_detail": "BCRED (비상장 BDC 약 $77B) 3Q 환매요청 약 10%·5% 한도 유지(요청 대비 49.9% 충족), 최근 회차 약 9%. 3Q Insurance AUM $300B+(+14%)·IG Private Credit 약 $150B(+24%)·Direct Lending 약 $170B(+10%). 전사 AUM $1.37조(2026.3Q)", "chief": "Gilles Dellaert (Global Head)·Brad Marshall (BCRED CEO)"}, {"rank": 4, "prev": 4, "name": "Apollo Global (Credit)", "nameEn": "Apollo Global Management Inc.", "type": "us-listed", "aum_b": 870, "aum_display": "870 bn$ (Credit AUM 2026.3Q) · 전사 $1.07조", "aum_detail": "Credit AUM $870B(2026.3Q, 1Q $723B) · 전사 AUM $1.07조(+18% YoY)·FGAUM $880B. 3Q 오리지네이션 $114B 사상 최대. PC + Insurance(Athene) 통합 영구자본 모델. ADS 3Q 환매요청 14.7%(2Q 16.8%)·5% 상환", "chief": "Marc Rowan (CEO)·James Zelter (Co-President Credit)"}, {"rank": 5, "prev": 5, "name": "KKR Credit", "nameEn": "KKR & Co. Inc.", "type": "us-listed", "aum_b": 329, "aum_display": "329 bn$ (Credit & Liquid AUM 2026.1Q)", "aum_detail": "Credit & Liquid Strategies AUM $328.9B(2026.1Q)·FPAUM $300.8B(2026.3Q). Leveraged Credit·Direct Lending·ABF. 전사 AUM $804B(2026.3Q). <strong>FSK 3Q NAV $18.28·Non-accrual 3.4%(FV)/6.4%(원가)</strong>, 인센티브 수수료 50% 면제(~2027.1Q)", "chief": "Joseph Bae·Scott Nuttall (Co-CEO)"}, {"rank": 6, "prev": 6, "name": "Oaktree Capital", "nameEn": "Oaktree Capital Management LP (Brookfield 산하)", "type": "us-private", "aum_b": 192, "aum_display": "192 bn$ (Total AUM)", "aum_detail": "<strong>Total AUM ~$192B</strong>. Performing Credit $80B + Distressed $30B + Real Estate Debt+Equity $25B + Strategic Credit $25B + Listed $20B + Sustainable $12B. <strong>2026년 Brookfield 잔여 26% 인수($3B)로 100% 자회사化</strong> — Brookfield 3Q 크레딧 모집 $12B. Marks·Karsh·Panossian 체제. <strong>자사 출자: KB Oaktree Ops 3호 (267.1억원)</strong>", "chief": "Howard Marks·Bruce Karsh (Co-Chairman)·Armen Panossian (CEO 2022~)"}, {"rank": 7, "prev": 7, "name": "Goldman Sachs AM (PC)", "nameEn": "Goldman Sachs Asset Mgmt PC", "type": "us-listed", "aum_b": 130, "aum_display": "130 bn$ (PC) · Credit Alts $230B", "aum_detail": "Senior Lending·Mezzanine·Hybrid Capital·Special Sit. PDI 200 2025 #4 (5년 누적 $87.8B). Credit Alternatives $230B(2026.09). 유럽 에버그린 GSEC $10B 돌파(2026.08). GS Credit BDC 3Q 환매요청 2%(5% 한도 하회)", "chief": "Marc Nachmann (Global Head AM)·James Reynolds (Global Head PC)"}, {"rank": 8, "prev": 8, "name": "Carlyle Credit", "nameEn": "Carlyle Group Credit", "type": "us-listed", "aum_b": 207, "aum_display": "207 bn$ (Global Credit 2026.3Q)", "aum_detail": "Global Credit AUM $207.3B(2026.3Q, 2Q $211.1B). Liquid Credit·Direct Lending·CLO·ABF·Insurance(Fortitude). 3Q 크레딧 유입 $7B, Fortitude–Unum 재보험으로 4Q +$5B 예정. <strong>2026.2월 Alex Chi CCS CEO 신임</strong>", "chief": "Alex Chi (Carlyle Credit Solutions CEO 2026.02~)·Mark Jenkins (Global Head Credit)"}, {"rank": 9, "prev": 9, "name": "Blue Owl Capital", "nameEn": "Blue Owl Capital Inc.", "type": "us-listed", "aum_b": 163, "aum_display": "163 bn$ (Credit AUM 2026.3Q)", "aum_detail": "Credit AUM $162.8B(2026.3Q, +7% YoY). 3Q 기관 자금 모집 사상 최대, 리테일 모집은 전년 하회. OTIC·OCIC 3Q 환매 충족률 12.8%·29.8%. Owl Rock(DL) + Dyal(GP Stakes) + Oak Street(Net Lease). 2024 Lunate 25% 지분 매입", "chief": "Doug Ostrover (CEO)·Marc Lipschultz (Co-President)"}, {"rank": 10, "prev": 10, "name": "ICG (Intermediate Capital Group)", "nameEn": "ICG plc", "type": "eu-listed", "aum_b": 95, "aum_display": "95 bn$ (€87bn)", "aum_detail": "EU·NA·Asia 라지캡 Subordinated Debt·Direct Lending·CLO·Real Estate Debt. 런던 본사 1989", "chief": "Benoit Durteste (CEO)·Vijay Bharadia (CFO)"}, {"rank": 11, "prev": 11, "name": "AXA IM Alts (Private Debt)", "nameEn": "AXA Investment Managers Alts", "type": "eu-private", "aum_b": 75, "aum_display": "75 bn$ (€68bn)", "aum_detail": "EU 1세대 PC 운용사. PDI 200 2025 #5 (5년 누적 $56.9B)", "chief": "John Porter (Global Head Alt Credit)·Marco Natoli (Head EU Mid Market)"}, {"rank": 12, "prev": 12, "name": "BlackRock Private Credit", "nameEn": "BlackRock Inc.", "type": "us-listed", "aum_b": 110, "aum_display": "110 bn$ (자체 PC) · HPS 합산 $300B", "aum_detail": "PDI 200 #7. HPS $12B 인수(2025.07 클로징) — HPS는 rank 2 별도 집계. 3Q26 사모시장 순유입 $15B·LTM PC 모집 $25B. HLEND 3Q 환매 충족률 43.7%, 환매 압력 완화. iCapital JV 확장", "chief": "Larry Fink (CEO)·Rob Kapito (President)"}, {"rank": 13, "prev": 13, "name": "Sixth Street", "nameEn": "Sixth Street Partners", "type": "us-private", "aum_b": 75, "aum_display": "75 bn$", "aum_detail": "Multi-strategy PC + Growth + Adj. Capital. TPG 분사 (2009 → 2020 독립)", "chief": "Alan Waxman (CEO)"}, {"rank": 14, "prev": 14, "name": "PIMCO Private Credit", "nameEn": "PIMCO PC", "type": "us-private", "aum_b": 60, "aum_display": "60 bn$", "aum_detail": "Diversified Lending·Distressed Credit·Real Estate Debt·CMBS·CLO. PIMCO 그룹 전체 $2조+", "chief": "Daniel Ivascyn (Group CIO)·Pat O'Hara (Head PC)"}, {"rank": 15, "prev": 15, "name": "PGIM Private Capital", "nameEn": "PGIM Private Capital", "type": "us-private", "aum_b": 90, "aum_display": "90 bn$", "aum_detail": "Prudential 자회사. 미들·라지캡 Senior·Mezz·Equity·Real Estate Debt. 1936 출범", "chief": "Trevor Bond (Head PGIM Real Estate)·Matthew Douglass (Head PGIM PC)"}, {"rank": 16, "prev": 16, "name": "Antares Capital", "nameEn": "Antares Capital LP", "type": "us-private", "aum_b": 80, "aum_display": "80 bn$", "aum_detail": "미국 미들마켓 Sponsored Direct Lending 1위 점유. 2015 GE Capital 분사 (CPP Investments·Northleaf 보유)", "chief": "David Brackett (CEO)·Tim Lyne (Co-CEO Direct Lending)"}, {"rank": 17, "prev": 17, "name": "Golub Capital", "nameEn": "Golub Capital LLC", "type": "us-private", "aum_b": 95, "aum_display": "95 bn$+ (2026.10)", "aum_detail": "미들마켓 sponsored Senior Lending·BDC. 운용자본 $95B+(2026.10, 차입 포함). 1994 NY 설립. CCS Award 2025 Lender of the Year", "chief": "Lawrence Golub (CEO)·David Golub (President)"}, {"rank": 18, "prev": 18, "name": "Crescent Capital", "nameEn": "Crescent Capital Group LP", "type": "us-private", "aum_b": 54, "aum_display": "54 bn$ (2026.9말)", "aum_detail": "<strong>Direct Lending Fund IV $10.8B 클로징(2026.06)</strong> — H1 최대 단일 DL 펀드·Crescent 사상 최대. AUM $54B(2026.9말). Sun Life 100% 자회사化 (운용 독립성 유지). GFC 이전부터 PC 운용 (베테랑)", "chief": "Mark Attanasio·Jean-Marc Chapus (Co-Founder MPs)"}, {"rank": 19, "prev": 19, "name": "Bain Capital Credit", "nameEn": "Bain Capital Credit", "type": "us-private", "aum_b": 73, "aum_display": "73 bn$ (2026.6말)", "aum_detail": "Credit·Special Sit·Distressed·CLO·EU PC. AUM $73B(2026.6말, co-invest 포함). 1998 분사", "chief": "Jonathan Lavine (CIO·Co-MP)·Michael Ewald (Global Head PC)"}, {"rank": 20, "prev": 20, "name": "Benefit Street Partners", "nameEn": "Franklin Templeton (BSP)", "type": "us-listed", "aum_b": 96, "aum_display": "96 bn$ (2026.6말)", "aum_detail": "Franklin Templeton 자회사. AUM 약 $96.4B(2026.6말). 2008 NY 설립. Direct Lending·CLO·CRE Debt·Liquid", "chief": "Tom Gahan (CEO)·Richard Byrne (President)"}];
+const typeMap = { "us-listed":{cls:"type-listed", label:"美 상장"}, "us-private":{cls:"type-us", label:"美 비상장"}, "eu-listed":{cls:"type-listed", label:"EU 상장"}, "eu-private":{cls:"type-eu", label:"EU 비상장"} };
+const maxLeagueAmt = Math.max(...leagueData.map(d=>d.aum_b));
+document.getElementById('leagueTableBody').innerHTML = leagueData.map(d=>{
+  let rk = d.rank===1?`<span class="rank-medal rank-1">1</span>`:d.rank===2?`<span class="rank-medal rank-2">2</span>`:d.rank===3?`<span class="rank-medal rank-3">3</span>`:d.rank;
+  const t = typeMap[d.type];
+  const bw = (d.aum_b/maxLeagueAmt*100).toFixed(1);
+  return `<tr><td class="rank-cell">${rk}</td><td class="name-cell">${d.name}<span class="name-en">${d.nameEn}</span></td><td><span class="type-badge ${t.cls}">${t.label}</span></td><td class="amt-cell">${d.aum_display}</td><td><div class="bar-bg"><div class="bar-fill" style="width:${bw}%"></div></div><div class="amt-detail" style="text-align:left; margin-top:3px;">${d.aum_detail}</div></td><td style="font-size:11.5px;">${d.chief}</td></tr>`;
+}).join('');
+
+// ============= PD Data (30 firms) =============
+const pdData = [{"rank": 1, "name": "Ares Management", "nameEn": "Ares Management Corp.", "type": "us-listed", "aum": 446, "aumDisplay": "446 bn$ (Credit AUM 2026.3Q)", "aumNote": "Credit AUM $446.3B (2026.3Q, +14% YoY · 전사 AUM $690.6B +16% YoY). 3Q 모집 $31B·집행 $35B. SDL IV+Core 1차 클로징 $8B+(2026.10, 목표 $10B)·Pathfinder III $8.5B(2026.06). ASIF 3Q 환매요청 약 13%. 자사 출자: KB ARES IDF IV (인프라)", "founder": "Antony Ressler 외 (1997, Apollo 분사)", "ceo": "Michael Arougheti (CEO)", "keyPeople": ["Antony Ressler Executive Chairman", "Michael Arougheti CEO", "Mitchell Goldstein·Greg Margolies Credit Co-Heads", "Kort Schnabel ASIF President"], "deals": [{"name": "ASIF (Ares Strategic Income Fund)", "year": "2022~", "note": "Q1 2026 환매 11.6% · Q2 14% 예상"}, {"name": "Ares Capital Corp (ARCC)", "year": "2004~", "note": "상장 BDC, 시총 ~24B$"}, {"name": "GCP (Greenspring Credit)", "year": "2024", "note": "38억$ 세컨더리 32B 확보"}, {"name": "Pathfinder III", "year": "2023", "note": "NAV·하이브리드 펀드 8B"}, {"name": "Direct Lending Fund X", "year": "2025 모집", "note": "타겟 25B"}], "tier": "tier1"}, {"rank": 2, "name": "HPS Investment Partners", "nameEn": "HPS Investment Partners LLC", "type": "us-private", "aum": 190, "aumDisplay": "190 bn$", "aumNote": "Direct Lending·Specialty Lending·Liquid Credit·Strategic Investments. BlackRock $12B 인수 완료(2026)·자회사 편입. NY 본사. HLEND 3Q 환매 충족률 43.7%(5% 한도)", "founder": "Scott Kapnick (2007, Highbridge 분사)", "ceo": "Scott Kapnick (CEO)·Scot French·Mike Patterson (Governing Partners)", "keyPeople": ["Scott Kapnick CEO", "Scot French Governing Partner", "Mike Patterson Governing Partner", "Faith Rosenfeld CFO"], "deals": [{"name": "BlackRock 인수 발표", "year": "2024.12", "note": "$12B, 2025.Q3 클로징 — Larry Fink \"PC 시장 확장\""}, {"name": "Strategic Investment Partners V", "year": "2023", "note": "$10B Special Sit"}, {"name": "Mezzanine Partners IV", "year": "2023", "note": "$15B Mezzanine 시리즈 최대"}, {"name": "PDI 200 2025 #2 (5년 누적 $100.9B)", "year": "2025", "note": "PDI ranking 2위 점프"}], "tier": "tier1"}, {"rank": 3, "name": "Blackstone Credit", "nameEn": "Blackstone Credit & Insurance", "type": "us-listed", "aum": 432, "aumDisplay": "432 bn$ (Credit+Insurance, 2026.1Q)", "aumNote": "BCRED (비상장 BDC 약 $77B) 3Q 환매요청 약 10%·5% 한도 유지(요청 대비 49.9% 충족), 최근 회차 약 9%. 3Q Insurance AUM $300B+(+14%)·IG Private Credit 약 $150B(+24%)·Direct Lending 약 $170B(+10%). 전사 AUM $1.37조(2026.3Q)", "founder": "Bennett Goodman·Tripp Smith 분사 (2008 GSO → 2020 Blackstone Credit)", "ceo": "Gilles Dellaert (Global Head)·Brad Marshall (BCRED CEO)", "keyPeople": ["Gilles Dellaert Global Head", "Brad Marshall BCRED CEO", "Daniel Smith Liquid Credit Head", "Daniel Pietrzak Direct Lending"], "deals": [{"name": "BCRED $80.5B 포트폴리오", "year": "2026.3Q", "note": "700+ 차주 ARR/직접대출. 환매 한도 발동"}, {"name": "BXPE Credit Partners", "year": "2024 클로징", "note": "$22B 메가 통합"}, {"name": "BX Real Estate Debt", "year": "지속", "note": "CRE 대출 60B+"}, {"name": "GSO Capital 분사 합병", "year": "2008/2020", "note": "역사적 분기점"}, {"name": "Insurance Solutions", "year": "확대", "note": "보험 영구자본 통합"}], "tier": "tier1"}, {"rank": 4, "name": "Apollo Global (Credit)", "nameEn": "Apollo Global Management Inc.", "type": "us-listed", "aum": 870, "aumDisplay": "870 bn$ (Credit AUM 2026.3Q) · 전사 $1.07조", "aumNote": "Credit AUM $870B(2026.3Q, 1Q $723B) · 전사 AUM $1.07조(+18% YoY)·FGAUM $880B. 3Q 오리지네이션 $114B 사상 최대. PC + Insurance(Athene) 통합 영구자본 모델. ADS 3Q 환매요청 14.7%(2Q 16.8%)·5% 상환", "founder": "Marc Rowan (현 CEO 2021~)", "ceo": "Marc Rowan (CEO)·James Zelter (Co-President Credit)", "keyPeople": ["Marc Rowan CEO", "James Zelter Co-President", "John Zito Deputy CIO Credit", "Jim Belardi Athene CEO"], "deals": [{"name": "Apollo Debt Solutions (ADS)", "year": "2022~", "note": "비상장 BDC, Q1 환매 11.2%·Q2 15% 예상"}, {"name": "Athene 100% 통합", "year": "2022", "note": "110억$ 보험 영구자본"}, {"name": "Intel JV 110억$", "year": "2025", "note": "Ireland Fab 사모채권"}, {"name": "Direct Lending Fund", "year": "확대", "note": "미들마켓 Sponsored 중심"}, {"name": "PIK 비중 모니터링", "year": "2026", "note": "디폴트율 5.8% 시장 진입"}], "tier": "tier1"}, {"rank": 5, "name": "KKR Credit", "nameEn": "KKR & Co. Inc.", "type": "us-listed", "aum": 329, "aumDisplay": "329 bn$ (Credit & Liquid AUM 2026.1Q)", "aumNote": "Credit & Liquid Strategies AUM $328.9B(2026.1Q)·FPAUM $300.8B(2026.3Q). Leveraged Credit·Direct Lending·ABF. 전사 AUM $804B(2026.3Q). <strong>FSK 3Q NAV $18.28·Non-accrual 3.4%(FV)/6.4%(원가)</strong>, 인센티브 수수료 50% 면제(~2027.1Q)", "founder": "Henry Kravis·George Roberts·Jerome Kohlberg (1976)", "ceo": "Joseph Bae·Scott Nuttall (Co-CEO)", "keyPeople": ["Joseph Bae Co-CEO", "Scott Nuttall Co-CEO", "Daniel Pietrzak Global Co-Head PC", "Matt Wolfe Asset-Based Finance Head"], "deals": [{"name": "FS KKR Capital (FSK)", "year": "2026.5월", "note": "$300M 주입 — $150M Pref + $150M Tender. Fitch junk 강등, 1Q 손실 $560M, NPL 8.1%"}, {"name": "KKR Vector 대출 펀드 (자사 출자)", "year": "매칭", "note": ""}, {"name": "Asset-Based Finance Strategy", "year": "2024", "note": "신성장 영역, 메가 펀드 출범"}, {"name": "Global Atlantic 통합", "year": "2024", "note": "보험 영구자본 108B Credit deployment"}, {"name": "Direct Lending Fund III", "year": "2025", "note": "중간시장 sponsored"}], "tier": "tier1"}, {"rank": 6, "name": "Oaktree Capital", "nameEn": "Oaktree Capital Management LP", "type": "us-listed", "aum": 192, "aumDisplay": "192 bn$ (Total AUM)", "aumNote": "<strong>Total AUM ~$192B</strong>. Performing Credit $80B + Distressed $30B + Real Estate Debt+Equity $25B + Strategic Credit $25B + Listed $20B + Sustainable $12B. <strong>2026년 Brookfield 잔여 26% 인수($3B)로 100% 자회사化</strong> — Brookfield 3Q 크레딧 모집 $12B. Marks·Karsh·Panossian 체제. <strong>자사 출자: KB Oaktree Ops 3호 (267.1억원)</strong>", "founder": "Howard Marks·Bruce Karsh (1995, TCW 분사)", "ceo": "Armen Panossian (CEO 2022~, 前 CIO)·Howard Marks·Bruce Karsh (Co-Chairman)", "keyPeople": ["Howard Marks Co-Chairman", "Bruce Karsh Co-Chairman·CIO Credit", "Armen Panossian CEO", "Catherine Boyle Distressed Debt Head"], "deals": [{"name": "Oaktree Opportunities XI", "year": "2024", "note": "$16B 클로징(사상 최대 Distressed 펀드, 목표 $18B 대비 -11%)"}, {"name": "KB Oaktree Ops 3호 (자사 출자)", "year": "매칭", "note": "267.1억 약정"}, {"name": "Oaktree Ops 12호 (자사 출자, Ops XII)", "year": "2025.1월 Final Closing", "note": ""}, {"name": "리먼 채권 60센트 매입·Par 회수", "year": "2008~2012", "note": "GFC 시 시니어 채권 대량 매입, 1.7x MOIC 역사적 딜"}, {"name": "Alight·Solera 선순위 매입", "year": "2026.1Q", "note": "AI 도태 SW 채권 3~5x EBITDA 멀티플 선별 매입"}], "tier": "tier1"}, {"rank": 7, "name": "Goldman Sachs AM (PC)", "nameEn": "Goldman Sachs Asset Mgmt PC", "type": "us-listed", "aum": 130, "aumDisplay": "130 bn$ (PC) · Credit Alts $230B", "aumNote": "Senior Lending·Mezzanine·Hybrid Capital·Special Sit. PDI 200 2025 #4 (5년 누적 $87.8B). Credit Alternatives $230B(2026.09). 유럽 에버그린 GSEC $10B 돌파(2026.08). GS Credit BDC 3Q 환매요청 2%(5% 한도 하회)", "founder": "Goldman Sachs 사내 분리 운영", "ceo": "Marc Nachmann (Global Head AM)·James Reynolds (Global Head PC)", "keyPeople": ["Marc Nachmann Global Head AM", "James Reynolds Global Head PC", "Dan Oneglia Direct Lending", "Jared Goldstein Mezz Head"], "deals": [{"name": "West Street Capital Partners", "year": "지속", "note": "MD 사모 SW·자체 자본"}, {"name": "Mezzanine Partners VII", "year": "2024", "note": "$13B 클로징"}, {"name": "Direct Lending USA Fund", "year": "2025 모집", "note": "$15B 타겟"}, {"name": "Asset-Based Finance", "year": "확대", "note": "신영역"}, {"name": "Hybrid Capital", "year": "지속", "note": "메자닌+에쿼티 통합"}], "tier": "tier2"}, {"rank": 8, "name": "Carlyle Credit", "nameEn": "Carlyle Group Credit", "type": "us-listed", "aum": 207, "aumDisplay": "207 bn$ (Global Credit 2026.3Q)", "aumNote": "Global Credit AUM $207.3B(2026.3Q, 2Q $211.1B). Liquid Credit·Direct Lending·CLO·ABF·Insurance(Fortitude). 3Q 크레딧 유입 $7B, Fortitude–Unum 재보험으로 4Q +$5B 예정. <strong>2026.2월 Alex Chi CCS CEO 신임</strong>", "founder": "Carlyle (1987) Credit 부문", "ceo": "Alex Chi (Carlyle Credit Solutions CEO 2026.02~)·Mark Jenkins (Global Head Credit)", "keyPeople": ["Mark Jenkins Global Head Credit", "Alex Chi CCS CEO", "Aaron Scott US Direct Lending", "Taj Sidhu Europe Lending"], "deals": [{"name": "Carlyle Credit Solutions (CCS)", "year": "2026.02", "note": "Alex Chi 신임 CEO 부임"}, {"name": "Direct Lending Fund VII", "year": "2024", "note": "$8B 클로징"}, {"name": "CLO 시리즈", "year": "지속", "note": "신규 CLO 발행 누적 100B+"}, {"name": "Energy Mezz IV", "year": "2024", "note": "$5B 에너지 메자닌"}, {"name": "Carlyle Tactical PC", "year": "확대", "note": "비상장 BDC"}], "tier": "tier2"}, {"rank": 9, "name": "Blue Owl Capital", "nameEn": "Blue Owl Capital Inc.", "type": "us-listed", "aum": 163, "aumDisplay": "163 bn$ (Credit AUM 2026.3Q)", "aumNote": "Credit AUM $162.8B(2026.3Q, +7% YoY). 3Q 기관 자금 모집 사상 최대, 리테일 모집은 전년 하회. OTIC·OCIC 3Q 환매 충족률 12.8%·29.8%. Owl Rock(DL) + Dyal(GP Stakes) + Oak Street(Net Lease). 2024 Lunate 25% 지분 매입", "founder": "Doug Ostrover·Marc Lipschultz·Michael Rees (2021 SPAC 통합)", "ceo": "Doug Ostrover (CEO)·Marc Lipschultz (Co-President)", "keyPeople": ["Doug Ostrover CEO", "Marc Lipschultz Co-President", "Michael Rees Co-President GP Stakes", "Craig Packer Owl Rock President"], "deals": [{"name": "Owl Rock OBDC (상장 BDC)", "year": "지속", "note": "시총 ~14B$, 2026 5% 환매 cap 발동"}, {"name": "Dyal Capital GP Stakes IV", "year": "2024", "note": "$13B 클로징"}, {"name": "Oak Street Real Estate (Net Lease)", "year": "지속", "note": "세일앤리스백 전문"}, {"name": "Lunate JV", "year": "2024", "note": "중동 GCC 자본 협업"}, {"name": "Tech Lending", "year": "확대", "note": "SW 전문 라인업"}], "tier": "tier2"}, {"rank": 10, "name": "ICG (Intermediate Capital Group)", "nameEn": "ICG plc", "type": "eu-listed", "aum": 95, "aumDisplay": "95 bn$ (€87bn)", "aumNote": "EU·NA·Asia 라지캡 Subordinated Debt·Direct Lending·CLO·Real Estate Debt. 런던 본사 1989", "founder": "British Coal Pension 분사 (1989)", "ceo": "Benoit Durteste (CEO)·Vijay Bharadia (CFO)", "keyPeople": ["Benoit Durteste CEO", "Vijay Bharadia CFO", "Andreas Mondovits Europe Head", "Lihui Tsao Asia Head"], "deals": [{"name": "Senior Debt Partners V", "year": "2024", "note": "€8B EU 라지캡"}, {"name": "ICG Strategic Equity V", "year": "2023", "note": "$8B Continuation·세컨더리"}, {"name": "Asia-Pacific PC Fund", "year": "2024", "note": "$3B Asia 확장"}, {"name": "PDI 200 2025 #6", "year": "2025", "note": "5년 누적 $55.8B"}, {"name": "LSE 100 편입", "year": "지속", "note": "FTSE 100 유일 PC 운용사"}], "tier": "tier2"}, {"rank": 11, "name": "AXA IM Alts (Private Debt)", "nameEn": "AXA Investment Managers Alts", "type": "eu-private", "aum": 75, "aumDisplay": "75 bn$ (€68bn)", "aumNote": "EU 1세대 PC 운용사. PDI 200 2025 #5 (5년 누적 $56.9B)", "founder": "AXA Group", "ceo": "John Porter (Global Head Alt Credit)·Marco Natoli (Head EU Mid Market)", "keyPeople": ["John Porter Global Head Alt Credit", "Marco Natoli Head EU MM", "Yi Wang Head Asia", "David Brisbane Head Direct Lending"], "deals": [{"name": "AXA IM Senior Loans", "year": "지속", "note": "Mid Cap 시리즈"}, {"name": "Mezzanine VI", "year": "2024", "note": "€3B 클로징"}, {"name": "Real Estate Debt", "year": "지속", "note": "EU CRE 25B"}, {"name": "Asia Direct Lending", "year": "2025", "note": "신영역"}, {"name": "BlackRock 인수설", "year": "2024", "note": "전략 검토 보도"}], "tier": "tier2"}, {"rank": 12, "name": "BlackRock Private Credit", "nameEn": "BlackRock Inc.", "type": "us-listed", "aum": 110, "aumDisplay": "110 bn$ (자체 PC) · HPS 합산 $300B", "aumNote": "PDI 200 #7. HPS $12B 인수(2025.07 클로징) — HPS는 rank 2 별도 집계. 3Q26 사모시장 순유입 $15B·LTM PC 모집 $25B. HLEND 3Q 환매 충족률 43.7%, 환매 압력 완화. iCapital JV 확장", "founder": "Larry Fink (1988)", "ceo": "Larry Fink (CEO)·Rob Kapito (President)", "keyPeople": ["Larry Fink CEO", "Rob Kapito President", "Tim O'Hara Head US PC", "Stephan Caron Head EMEA PC"], "deals": [{"name": "HPS Investment Partners 인수", "year": "2024.12 → 2025.Q3 클로징", "note": "$12B 인수 — 'PC 시장 새 챔피언'"}, {"name": "BlackRock Capital Investment Corp", "year": "지속", "note": "상장 BDC"}, {"name": "Tennenbaum Capital Partners", "year": "2018", "note": "기존 PC 핵심"}, {"name": "Direct Lending Fund", "year": "2024", "note": "$4B 메가"}, {"name": "iCapital JV", "year": "2024", "note": "Wealth 채널 확장"}], "tier": "tier2"}, {"rank": 13, "name": "Sixth Street", "nameEn": "Sixth Street Partners", "type": "us-private", "aum": 75, "aumDisplay": "75 bn$", "aumNote": "Multi-strategy PC + Growth + Adj. Capital. TPG 분사 (2009 → 2020 독립)", "founder": "Alan Waxman (2009, Goldman 분사)", "ceo": "Alan Waxman (CEO)", "keyPeople": ["Alan Waxman CEO", "Joshua Easterly Co-President", "Bo Stanley Direct Lending", "Robert Stanky President"], "deals": [{"name": "Adjacent Capital", "year": "확대", "note": "Capital Solutions 신상품"}, {"name": "Growth Partners", "year": "지속", "note": "VC·Late stage"}, {"name": "Tao Capital JV", "year": "2025", "note": "신영역"}, {"name": "Specialty Sit", "year": "확대", "note": "Workout·Distressed"}], "tier": "tier3"}, {"rank": 14, "name": "PIMCO Private Credit", "nameEn": "PIMCO PC", "type": "us-private", "aum": 60, "aumDisplay": "60 bn$", "aumNote": "Diversified Lending·Distressed Credit·Real Estate Debt·CMBS·CLO. PIMCO 그룹 전체 $2조+", "founder": "PIMCO (1971) PC 부문", "ceo": "Daniel Ivascyn (Group CIO)·Pat O'Hara (Head PC)", "keyPeople": ["Daniel Ivascyn Group CIO", "Pat O'Hara Head PC", "Greg Hall Head Direct Lending", "Mark Kiesel Head Global Credit"], "deals": [{"name": "BRAVO V (Distressed)", "year": "2024", "note": "$5B 클로징"}, {"name": "Tactical Opportunities", "year": "지속", "note": "멀티전략 PC"}, {"name": "Direct Lending Fund III", "year": "2025 모집", "note": "$8B 타겟"}, {"name": "CRE Debt Strategy", "year": "지속", "note": "CMBS·메자닌 통합"}, {"name": "PIMCO Income Fund (BDC형)", "year": "확대", "note": "인터벌 펀드 신상품"}], "tier": "tier3"}, {"rank": 15, "name": "PGIM Private Capital", "nameEn": "PGIM Private Capital", "type": "us-private", "aum": 90, "aumDisplay": "90 bn$", "aumNote": "Prudential 자회사. 미들·라지캡 Senior·Mezz·Equity·Real Estate Debt. 1936 출범", "founder": "Prudential Financial (1875)", "ceo": "Trevor Bond (Head PGIM Real Estate)·Matthew Douglass (Head PGIM PC)", "keyPeople": ["Matthew Douglass Head PGIM PC", "Trevor Bond Head PGIM RE", "Kevin Boyle CEO PGIM RE", "Brian Thomas Senior PMD Direct Lending"], "deals": [{"name": "Senior Loan VII", "year": "2024", "note": "$6B"}, {"name": "Mezzanine Partners VI", "year": "2023", "note": "$4B"}, {"name": "Insurance balance sheet", "year": "지속", "note": "Prudential 모회사 self-funding"}, {"name": "EU·Asia 확장", "year": "확대", "note": "신영역"}, {"name": "Direct Origination", "year": "지속", "note": "보수적 미들마켓"}], "tier": "tier3"}, {"rank": 16, "name": "Antares Capital", "nameEn": "Antares Capital LP", "type": "us-private", "aum": 80, "aumDisplay": "80 bn$", "aumNote": "미국 미들마켓 Sponsored Direct Lending 1위 점유. 2015 GE Capital 분사 (CPP Investments·Northleaf 보유)", "founder": "GE Capital (2015 분사)", "ceo": "David Brackett (CEO)·Tim Lyne (Co-CEO Direct Lending)", "keyPeople": ["David Brackett CEO", "Tim Lyne Co-CEO", "Greg Pasqua President", "Pat Lawler CFO"], "deals": [{"name": "Senior Loan Fund VI", "year": "2024", "note": "$9B 클로징"}, {"name": "Antares Capital BDC", "year": "확대", "note": "신규 비상장 BDC"}, {"name": "CPP Investments 모회사", "year": "지속", "note": "55% 캐나다 연금"}, {"name": "Sponsored Lending 1위", "year": "지속", "note": "미국 PE 백드 deal 15% 점유"}, {"name": "Sub-debt Strategy", "year": "확대", "note": "메자닌 통합"}], "tier": "tier3"}, {"rank": 17, "name": "Golub Capital", "nameEn": "Golub Capital LLC", "type": "us-private", "aum": 95, "aumDisplay": "95 bn$+ (2026.10)", "aumNote": "미들마켓 sponsored Senior Lending·BDC. 운용자본 $95B+(2026.10, 차입 포함). 1994 NY 설립. CCS Award 2025 Lender of the Year", "founder": "Lawrence Golub (1994)", "ceo": "Lawrence Golub (CEO)·David Golub (President)", "keyPeople": ["Lawrence Golub CEO", "David Golub President", "Andrew Steuerman Senior MD", "Greg Cashman Senior MD"], "deals": [{"name": "Golub Capital BDC (GBDC)", "year": "지속", "note": "상장 BDC 시총 ~3B$"}, {"name": "Senior Loan Fund XI", "year": "2024", "note": "$10B 클로징"}, {"name": "GOLD (CLO 시리즈)", "year": "지속", "note": "CLO 발행 누적 30B+"}, {"name": "PDI Award 2025", "year": "2025", "note": "Lender of the Year USA"}, {"name": "Mezz·Junior Debt", "year": "확대", "note": "통합 자본 솔루션"}], "tier": "tier3"}, {"rank": 18, "name": "Crescent Capital", "nameEn": "Crescent Capital Group LP", "type": "us-private", "aum": 54, "aumDisplay": "54 bn$ (2026.9말)", "aumNote": "<strong>Direct Lending Fund IV $10.8B 클로징(2026.06)</strong> — H1 최대 단일 DL 펀드·Crescent 사상 최대. AUM $54B(2026.9말). Sun Life 100% 자회사化 (운용 독립성 유지). GFC 이전부터 PC 운용 (베테랑)", "founder": "Mark Attanasio·Jean-Marc Chapus (1991)", "ceo": "Mark Attanasio·Jean-Marc Chapus (Co-Founder MPs)", "keyPeople": ["Mark Attanasio Co-Founder MP", "Jean-Marc Chapus Co-Founder MP", "Jason Breaux MD Head Capital Formation", "Wayne Hosang MD Senior Debt"], "deals": [], "tier": "tier4"}, {"rank": 19, "name": "Bain Capital Credit", "nameEn": "Bain Capital Credit", "type": "us-private", "aum": 73, "aumDisplay": "73 bn$ (2026.6말)", "aumNote": "Credit·Special Sit·Distressed·CLO·EU PC. AUM $73B(2026.6말, co-invest 포함). 1998 분사", "founder": "Bain Capital 사내 (1998 분사)", "ceo": "Jonathan Lavine (CIO·Co-MP)·Michael Ewald (Global Head PC)", "keyPeople": ["Jonathan Lavine CIO Co-MP", "Michael Ewald Global Head PC", "Jeff Hawkins Head EU Credit", "Karl Wachter Head Distressed"], "deals": [{"name": "Bain Capital Specialty Finance (BCSF)", "year": "지속", "note": "상장 BDC"}, {"name": "Distressed VII", "year": "2024", "note": "$3B 클로징"}, {"name": "EU PC IV", "year": "2025", "note": "€3B"}, {"name": "Direct Lending V", "year": "2024", "note": "$5B"}, {"name": "CLO 시리즈", "year": "지속", "note": "발행 누적 50B+"}], "tier": "tier4"}, {"rank": 20, "name": "Benefit Street Partners", "nameEn": "Franklin Templeton (BSP)", "type": "us-listed", "aum": 96, "aumDisplay": "96 bn$ (2026.6말)", "aumNote": "Franklin Templeton 자회사. AUM 약 $96.4B(2026.6말). 2008 NY 설립. Direct Lending·CLO·CRE Debt·Liquid", "founder": "Tom Gahan (2008)", "ceo": "Tom Gahan (CEO)·Richard Byrne (President)", "keyPeople": ["Tom Gahan CEO", "Richard Byrne President", "Karen Reidy CIO", "David Schwartzman Head Direct Lending"], "deals": [{"name": "Franklin BSP Capital BDC", "year": "지속", "note": "상장 BDC"}, {"name": "Direct Lending Fund V", "year": "2024", "note": "$4B"}, {"name": "Real Estate Debt VI", "year": "2024", "note": "$3B CRE"}, {"name": "Senior Secured Opportunities", "year": "확대", "note": "미들마켓"}, {"name": "Franklin Templeton 시너지", "year": "지속", "note": "리테일 채널 확장"}], "tier": "tier4"}, {"rank": 21, "name": "NB Alternatives Credit", "nameEn": "Neuberger Berman", "type": "us-private", "aum": 40, "aumDisplay": "40 bn$ (Alts Credit)", "aumNote": "<strong>자사 출자: 삼성 NB 1호 (115.1억원)</strong>. NB Group 전체 $481B 중 Credit 부문", "founder": "Roy Neuberger (1939) / Tony Tutrone Alt Head", "ceo": "Anthony Tutrone (Global Head Alts)·Susan Kasser (Head NB Direct Lending)", "keyPeople": ["Anthony Tutrone Global Head Alts", "Susan Kasser Head NB Direct Lending", "Vincent Trapasso Head Special Sit", "David Schwartzman Mezz"], "deals": [{"name": "삼성 NB 사모투자신탁 1호 (자사 출자)", "year": "매칭", "note": "115.1억 약정"}, {"name": "NB Private Debt VII", "year": "2024", "note": "$24억 클로징"}, {"name": "NB Strategic Capital III", "year": "2023", "note": "$5B 코인베스트"}, {"name": "NB Capital Solutions", "year": "2024", "note": "GP Capital Solutions 5B 출범"}, {"name": "NB Crossroads Credit", "year": "지속", "note": "미들마켓 FoF"}], "tier": "tier4"}, {"rank": 22, "name": "APOGEM Capital", "nameEn": "NY Life Investments", "type": "us-private", "aum": 42, "aumDisplay": "42 bn$", "aumNote": "<strong>자사 출자: 현대인베 APOGEM 북미 사모대출 (198.4억원)</strong>. 2022 GoldPoint·Madison·PA Capital 통합 출범", "founder": "NY Life Insurance (2022 통합)", "ceo": "Christopher M. Lerner (CEO·President)", "keyPeople": ["Chris Lerner CEO", "Larry Zito MD Direct Lending", "Tom Lee MD PE Direct", "Mike Lyons MD GoldPoint"], "deals": [{"name": "현대인베 APOGEM 북미 사모대출 (자사 출자)", "year": "매칭", "note": "198.4억 약정"}, {"name": "Madison Capital Funding 통합", "year": "2022", "note": "14B 미들마켓"}, {"name": "Private Credit V", "year": "2024", "note": "$35B 클로징 (시리즈 최대)"}, {"name": "PE FoF·코인베스트", "year": "지속", "note": "GoldPoint 6B"}, {"name": "NY Life 시너지", "year": "지속", "note": "보험 영구자본"}], "tier": "tier4"}, {"rank": 23, "name": "Churchill Asset Mgmt", "nameEn": "Nuveen (TIAA) 자회사", "type": "us-private", "aum": 50, "aumDisplay": "50 bn$", "aumNote": "TIAA Nuveen 자회사. 미들마켓 Senior·Mezz·Equity Co-Investment 통합 솔루션. <strong>Senior Lending Programme V $16B+ 모집(2026.01)</strong>", "founder": "TIAA Nuveen (2006 출범)", "ceo": "Ken Kencel (CEO·President)·Randy Schwimmer (Head OOMS·Senior Lending)", "keyPeople": ["Ken Kencel CEO President", "Randy Schwimmer Head OOMS", "Diane Atwood Chief Risk Officer", "Mathew Linett Senior MD"], "deals": [{"name": "Churchill Senior Loan IX", "year": "2024", "note": "$3B 클로징"}, {"name": "Mezzanine V", "year": "2024", "note": "$1B"}, {"name": "Direct Origination", "year": "지속", "note": "PE sponsored 중심"}, {"name": "Nuveen 모회사", "year": "지속", "note": "TIAA 영구자본"}, {"name": "BDC 신규 출범", "year": "2025", "note": "비상장 인터벌 펀드"}], "tier": "tier4"}, {"rank": 24, "name": "Monroe Capital", "nameEn": "Monroe Capital LLC", "type": "us-private", "aum": 26, "aumDisplay": "약 26 bn$ (Fund V 반영)", "aumNote": "<strong>Direct Lending Fund V $6.1B 클로징(2026.01·시리즈 최대)</strong>. 시카고 1989. 미들·하위미들마켓 Sponsored·Non-sponsored Direct Lending. 2024 Wendel 75% 지분 인수", "founder": "Theodore Koenig (1989)", "ceo": "Theodore Koenig (CEO)·Aaron Peck (CFO)", "keyPeople": ["Theodore Koenig CEO", "Aaron Peck CFO", "Jeremy VanDerMeid CIO", "Mark Solovy MD Tech"], "deals": [{"name": "Wendel 75% 지분 인수", "year": "2024", "note": "$1.13B EU PE 그룹 인수"}, {"name": "Monroe Capital BDC", "year": "지속", "note": "상장 BDC"}, {"name": "Direct Lending VIII", "year": "2024", "note": "$3.5B 클로징"}, {"name": "Specialty Finance", "year": "확대", "note": "신영역"}, {"name": "Asset-Based Lending", "year": "지속", "note": "NY·LA·시카고 거점"}], "tier": "tier5"}, {"rank": 25, "name": "Twin Brook Capital", "nameEn": "TPG (Angelo Gordon 산하)", "type": "us-private", "aum": 25, "aumDisplay": "25 bn$", "aumNote": "Angelo Gordon → TPG 통합. 미들마켓 sponsored Senior Debt 전문. 시카고 본사 2014", "founder": "Trevor Clark (2014)", "ceo": "Trevor Clark (CEO)", "keyPeople": ["Trevor Clark CEO", "Drew Guyette CCO", "Garrett Ryan Head Capital Markets", "Chris Williams Head Underwriting"], "deals": [{"name": "TPG-Angelo Gordon 통합", "year": "2023.11", "note": "$27억 인수 후 Credit 87B 일원화"}, {"name": "Senior Loan Fund X", "year": "2024", "note": "$5B"}, {"name": "Direct Lending Series", "year": "지속", "note": "15B 누적"}, {"name": "AG Twin Brook", "year": "지속", "note": "통합 운용"}, {"name": "Sponsored Lending Focus", "year": "지속", "note": "PE 백드 100%"}], "tier": "tier5"}, {"rank": 26, "name": "Fortress Investment Group", "nameEn": "Mubadala·Co-founder 70:30", "type": "us-private", "aum": 49, "aumDisplay": "49 bn$", "aumNote": "<strong>자사 출자: FORTRESS FCO VI (205.4억원)</strong>. Distressed·Special Sit·Direct Lending. 2017 SoftBank→2024 Mubadala MBO", "founder": "Wesley Edens·Pete Briger·Randal Nardone (1998)", "ceo": "Pete Briger·Drew McKnight·Joshua Pack (Co-CEOs)", "keyPeople": ["Pete Briger Co-CEO Co-Chair", "Drew McKnight Co-CEO", "Joshua Pack Co-CEO", "Wesley Edens Co-founder Director"], "deals": [{"name": "FORTRESS FCO VI (자사 출자)", "year": "매칭", "note": "205.4억 약정"}, {"name": "Mubadala MBO", "year": "2024", "note": "Mubadala 70%·Co-founder 30%"}, {"name": "Florida East Coast Railway", "year": "2017", "note": "$36억 Grupo Mexico 매각"}, {"name": "Cipher Mining", "year": "투자", "note": "비트코인 채굴"}, {"name": "Springleaf Holdings", "year": "2010", "note": "소비자금융"}], "tier": "tier5"}, {"rank": 27, "name": "TCW Group (Alts)", "nameEn": "The TCW Group Inc.", "type": "us-private", "aum": 32, "aumDisplay": "32 bn$ (Alts)", "aumNote": "<strong>자사 출자: TCW RESCUE FINANCING II (278.9억원)</strong>. 2024.02 Katie Koch CEO 신임 (Goldman 출신). CLO·Direct Lending·Distressed", "founder": "Robert A. Day (1971)", "ceo": "Katie Koch (CEO 2024.02~)", "keyPeople": ["Katie Koch CEO", "Suzanne Grosso MD Direct Lending", "David Lippman Senior Advisor", "Adam Wagner Head Credit"], "deals": [{"name": "TCW RESCUE FINANCING II (자사 출자)", "year": "매칭", "note": "278.9억 약정"}, {"name": "TCW Direct Lending VII", "year": "2024", "note": "$25억 클로징"}, {"name": "CLO Strategy", "year": "지속", "note": "누적 100B+ 발행"}, {"name": "Katie Koch 신임 CEO", "year": "2024.02", "note": "Goldman AM 출신, 인력 안정화 중"}, {"name": "Carlyle 매각 (2013→2017)", "year": "역사", "note": "직원 일부 MBO"}], "tier": "tier5"}, {"rank": 28, "name": "Hayfin Capital Mgmt", "nameEn": "Hayfin Capital", "type": "eu-private", "aum": 33, "aumDisplay": "33 bn$", "aumNote": "런던 본사 2009 설립 (Goldman·KKR 분사). EU 미들마켓 Direct Lending·Distressed·CLO. <strong>Direct Lending Fund V €15B+ 클로징(2026.07)</strong> — 목표 €8B+ 상회, 전호(€6B) 대비 2.5배, 유럽 최대급", "founder": "Tim Flynn·Tom Hartnett (2009)", "ceo": "Tim Flynn (CEO)·Tom Hartnett (Founding Partner)", "keyPeople": ["Tim Flynn CEO", "Tom Hartnett Founding Partner", "Mirja Lehmler-Brown Head EU PC", "Marc Chowrimootoo MD Special Opportunities"], "deals": [{"name": "Direct Lending Fund IV", "year": "2024", "note": "€7B 클로징"}, {"name": "Special Opportunities IV", "year": "2024", "note": "€2.5B"}, {"name": "PGIM 지분 매각설", "year": "2024", "note": "전략 검토"}, {"name": "EU MM 사업 1위", "year": "지속", "note": "EU sponsored lending Top 3"}, {"name": "CLO 시리즈", "year": "확대", "note": "신규 EU CLO 발행"}], "tier": "tier5"}, {"rank": 29, "name": "Pemberton Asset Mgmt", "nameEn": "Pemberton Asset Mgmt", "type": "eu-private", "aum": 26, "aumDisplay": "26 bn$", "aumNote": "런던 본사 2011 설립 (Legal & General Group). EU 미들마켓 Senior·Strategic Credit", "founder": "Symon Drake-Brockman (2011)", "ceo": "Symon Drake-Brockman (Managing Partner)", "keyPeople": ["Symon Drake-Brockman MP", "Toby Wood Head Senior Debt", "Domenico Mignogna Head Italy", "Kerry Galloway Head NAV Financing"], "deals": [{"name": "Mid-Market Debt V", "year": "2024", "note": "€5B 클로징"}, {"name": "NAV Financing III", "year": "2025 모집", "note": "€3B 타겟 - 신규 카테고리"}, {"name": "Strategic Credit Opp III", "year": "2024", "note": "€2.5B"}, {"name": "Asian Expansion", "year": "확대", "note": "신영역"}, {"name": "Legal & General 모회사", "year": "지속", "note": "앵커 자금 지원"}], "tier": "tier5"}, {"rank": 30, "name": "Park Square Capital", "nameEn": "Park Square Capital", "type": "eu-private", "aum": 20, "aumDisplay": "20 bn$ (€18bn)", "aumNote": "런던 본사 2004 설립. EU 미들마켓 Senior·Subordinated·CLO", "founder": "Robin Doumar (2004, Goldman 분사)", "ceo": "Robin Doumar (Founder·MP)", "keyPeople": ["Robin Doumar Founder MP", "Christophe Browne MP", "Diala El-Daouk Partner", "Henry Steel Partner"], "deals": [{"name": "Senior Debt V", "year": "2024", "note": "€3B 클로징"}, {"name": "Subordinated Debt VI", "year": "2024", "note": "€2B 메자닌"}, {"name": "CLO 시리즈", "year": "지속", "note": "EU CLO 발행"}, {"name": "Sumitomo Life 협업", "year": "지속", "note": "일본 LP 핵심"}, {"name": "Direct Origination", "year": "지속", "note": "EU sponsored 중심"}], "tier": "tier5"}];
+
+// ============= ③ AUM Distribution + Exposure Chart =============
+const aumChartBody = document.getElementById('aumChartBody');
+const BAR_MAX = 400;
+const dataForChart = pdData.slice().sort((a,b) => b.aum - a.aum);
+
+aumChartBody.innerHTML = dataForChart.map(p => {
+  const exp = exposureData[p.rank];
+  const rowCls = exp ? 'aum-row invested' : 'aum-row';
+  const tierCls = p.tier==='tier1'?'tier1':p.tier==='tier2'?'tier2':p.tier==='tier3'?'tier3':p.tier==='tier4'?'tier4':'tier5';
+
+  let barHTML;
+  if (p.aum > BAR_MAX) {
+    barHTML = `<div class="aum-bar tier1" style="width:100%; background: linear-gradient(90deg, #1a2744 0%, #1a2744 90%, #c0392b 90%, #c0392b 100%);"></div>`;
+  } else {
+    const w = (p.aum / BAR_MAX * 100).toFixed(1);
+    barHTML = `<div class="aum-bar ${tierCls}" style="width:${w}%;"></div>`;
+  }
+
+  let aumText;
+  if (p.aum > BAR_MAX) {
+    aumText = `<div class="aum-amount" style="color:#c0392b;">${p.aumDisplay}<br><span style="font-size:9.5px;color:#c0392b;font-weight:700;">⚡ 막대 캡 처리</span></div>`;
+  } else {
+    aumText = `<div class="aum-amount">${p.aumDisplay}</div>`;
+  }
+
+  let expHTML;
+  if (exp) {
+    const tagInfo = expTypeMap[exp.type];
+    const fundsHTML = exp.funds.map(f =>
+      `<div style="margin-bottom:3px;"><span style="font-weight:600;color:#1a2744;font-size:10.5px;">${f.name}</span> <span class="exp-tag credit" style="font-size:8.5px;">${f.cat}</span><br><span style="font-size:10.5px; color:#5a6378;">약정 <strong style="color:#b7791f;">${f.commit.toFixed(1)}억</strong></span></div>`
+    ).join('');
+    expHTML = `<div class="exp-box"><div class="exp-label">자사 익스포저 <span class="exp-tag ${tagInfo.cls}" style="font-size:8.5px;margin-left:3px;">${tagInfo.label}</span></div>${fundsHTML}</div>`;
+  } else {
+    expHTML = `<span class="no-exp">— 익스포저 없음 —</span>`;
+  }
+
+
+  return `<div class="${rowCls}">
+    <div class="aum-rank">${p.rank}</div>
+    <div class="aum-gp-name">${p.name}<span class="en">${p.nameEn}</span></div>
+    <div class="aum-bar-track">${barHTML}</div>
+    ${aumText}
+    <div class="aum-exposure">${expHTML}</div>
+  </div>`;
+}).join('');
+
+// ============= ④ Strategy Heatmap =============
+const sectorList = ["Sponsored DL", "Non-sponsored", "Mezz·Junior", "Distressed·Sp.Sit", "CLO", "Real Estate Debt", "Asset-Based Fin", "NAV·GP Fin", "BDC", "Insurance Cap"];
+const heatmapData = [{"name": "Ares Management", "vals": [5, 3, 4, 3, 4, 4, 3, 3, 5, 3]}, {"name": "HPS Investment", "vals": [5, 2, 4, 3, 3, 2, 3, 2, 2, 3]}, {"name": "Blackstone Credit", "vals": [5, 1, 3, 3, 4, 5, 3, 2, 5, 5]}, {"name": "Apollo (Credit)", "vals": [5, 2, 3, 3, 4, 3, 3, 2, 5, 5]}, {"name": "KKR Credit", "vals": [4, 2, 3, 3, 3, 3, 5, 3, 2, 4]}, {"name": "Oaktree Capital", "vals": [3, 3, 4, 3, 4, 4, 5, 3, 2, 2]}, {"name": "Goldman Sachs AM", "vals": [4, 2, 5, 4, 3, 2, 3, 3, 1, 2]}, {"name": "Carlyle Credit", "vals": [4, 2, 3, 3, 5, 2, 2, 2, 3, 4]}, {"name": "Blue Owl Capital", "vals": [5, 1, 2, 1, 3, 3, 2, 4, 5, 3]}, {"name": "ICG", "vals": [4, 2, 5, 3, 4, 3, 2, 2, 1, 2]}, {"name": "AXA IM Alts", "vals": [4, 2, 4, 2, 2, 5, 3, 2, 1, 3]}, {"name": "BlackRock PC", "vals": [4, 2, 3, 2, 3, 3, 4, 2, 3, 3]}, {"name": "Sixth Street", "vals": [4, 2, 3, 4, 2, 2, 3, 3, 3, 2]}, {"name": "PIMCO PC", "vals": [4, 2, 3, 4, 4, 5, 3, 2, 2, 3]}, {"name": "PGIM PC", "vals": [4, 2, 4, 2, 2, 4, 3, 2, 1, 5]}, {"name": "Antares Capital", "vals": [5, 1, 3, 1, 2, 1, 2, 1, 3, 2]}, {"name": "Golub Capital", "vals": [5, 1, 3, 1, 4, 1, 2, 2, 4, 2]}, {"name": "Crescent Capital", "vals": [5, 1, 4, 2, 2, 1, 2, 3, 2, 2]}, {"name": "Bain Capital Credit", "vals": [4, 2, 3, 4, 4, 2, 3, 2, 3, 2]}, {"name": "Benefit Street", "vals": [4, 2, 3, 2, 4, 4, 2, 2, 3, 2]}];
+const hmHTML = `<div class="hm-header"><div>운용사</div>${sectorList.map(s=>`<div>${s}</div>`).join('')}</div>
+${heatmapData.map(r=>`<div class="hm-row"><div class="hm-name">${r.name}</div>${r.vals.map(v=>`<div class="hm-cell h${v}">${v>0?'★'.repeat(v):'·'}</div>`).join('')}</div>`).join('')}`;
+document.getElementById('heatmap').innerHTML = hmHTML;
+
+// Strategy Table
+const strategyData = [{"rank": 1, "name": "Ares Management", "strat": ["dl", "mezz", "second"], "deal": "$3~15B Direct Lending", "region": "NA 75% / EU·Asia 25%", "sectors": "Credit·Financial·BPM·SME", "exp": "없음"}, {"rank": 2, "name": "HPS Investment", "strat": ["dl", "specialty", "mezz"], "deal": "$5~25B Specialty Lending", "region": "NA 80% / EU 20%", "sectors": "Sponsored·라지캡 PC", "exp": "없음"}, {"rank": 3, "name": "Blackstone Credit", "strat": ["dl", "bdc", "insurance"], "deal": "$10~50B BCRED 700+ 차주", "region": "NA 70% / EU·Asia 30%", "sectors": "라지캡 Sponsored", "exp": "없음"}, {"rank": 4, "name": "Apollo (Credit)", "strat": ["dl", "insurance", "bdc"], "deal": "$10~50B + Athene", "region": "NA 75% / EU·Asia 25%", "sectors": "Sponsored·인프라·보험", "exp": "없음"}, {"rank": 5, "name": "KKR Credit", "strat": ["dl", "abf", "insurance"], "deal": "$5~30B + ABF·Insurance", "region": "NA 60% / EU 25% / Asia 15%", "sectors": "Sponsored·ABF·인프라", "exp": "117.8억 (현대인베 KKR Vector)"}, {"rank": 6, "name": "Oaktree Capital", "strat": ["distress", "mezz", "second", "dl"], "deal": "$1~5B Distressed·Special Sit", "region": "NA 65% / EU 25% / Asia 10%", "sectors": "Distressed Debt·Real Estate Debt·Performing Credit·Special Sit", "exp": "267.1억 (KB Oaktree 3호)"}, {"rank": 7, "name": "Goldman Sachs AM", "strat": ["dl", "mezz", "abf"], "deal": "$5~15B Senior·Mezz·Hybrid", "region": "NA 70% / EU·Asia 30%", "sectors": "Sponsored·Mezz·Special Sit", "exp": "없음"}, {"rank": 8, "name": "Carlyle Credit", "strat": ["dl", "clo", "insurance"], "deal": "$3~10B Direct·CLO·BDC", "region": "NA 65% / EU 25% / Asia 10%", "sectors": "Sponsored·CLO·Energy Mezz", "exp": "없음"}, {"rank": 9, "name": "Blue Owl Capital", "strat": ["dl", "gpstakes", "netlease"], "deal": "$3~15B Owl Rock·Dyal·Oak Street", "region": "NA 85% / EU 10% / Asia 5%", "sectors": "Sponsored·GP Stakes·Net Lease", "exp": "없음"}, {"rank": 10, "name": "ICG", "strat": ["dl", "mezz", "clo"], "deal": "€3~10B EU 라지캡", "region": "EU 50% / NA 35% / Asia 15%", "sectors": "Subordinated·Direct·CLO", "exp": "없음"}, {"rank": 11, "name": "AXA IM Alts", "strat": ["dl", "re", "mezz"], "deal": "€2~8B EU 1세대", "region": "EU 60% / NA 30% / Asia 10%", "sectors": "Senior·Mezz·RE Debt", "exp": "없음"}, {"rank": 12, "name": "BlackRock PC", "strat": ["dl", "abf", "insurance"], "deal": "$5~12B + HPS 통합", "region": "NA 65% / EU·Asia 35%", "sectors": "라지캡 Sponsored·ABF", "exp": "없음"}, {"rank": 13, "name": "Sixth Street", "strat": ["dl", "specialty", "growth"], "deal": "$3~10B Multi-strategy", "region": "NA 75% / EU·Asia 25%", "sectors": "Multi-strategy·Specialty·Adj.", "exp": "없음"}, {"rank": 14, "name": "PIMCO PC", "strat": ["dl", "distress", "re"], "deal": "$3~8B Tactical·BRAVO", "region": "NA 70% / EU·Asia 30%", "sectors": "Diversified·Distress·CRE", "exp": "없음"}, {"rank": 15, "name": "PGIM PC", "strat": ["dl", "mezz", "re"], "deal": "$2~6B 미들·라지캡", "region": "NA 70% / EU 25% / Asia 5%", "sectors": "Senior·Mezz·RE Debt", "exp": "없음"}, {"rank": 16, "name": "Antares Capital", "strat": ["dl", "bdc"], "deal": "$1~5B 미들마켓 Sponsored", "region": "NA 100%", "sectors": "Sponsored Direct Lending 1위", "exp": "없음"}, {"rank": 17, "name": "Golub Capital", "strat": ["dl", "clo", "bdc"], "deal": "$1~5B 미들마켓 Sponsored", "region": "NA 100%", "sectors": "Senior·CLO·BDC", "exp": "없음"}, {"rank": 18, "name": "Crescent Capital", "strat": ["dl", "mezz", "specialty"], "deal": "$0.5~3B 하위·코어 MM", "region": "NA 90% / EU 10%", "sectors": "Lower·Core MM Sponsored", "exp": "없음"}, {"rank": 19, "name": "Bain Capital Credit", "strat": ["dl", "distress", "clo"], "deal": "$2~5B + EU PC", "region": "NA 70% / EU 25% / Asia 5%", "sectors": "Credit·Distress·CLO·EU PC", "exp": "없음"}, {"rank": 20, "name": "Benefit Street Partners", "strat": ["dl", "clo", "re"], "deal": "$2~4B Direct·CRE·CLO", "region": "NA 90% / EU 10%", "sectors": "Direct·CLO·CRE Debt", "exp": "없음"}];
+const stratLabel = {"dl": {"cls": "strat-dl", "label": "Direct Lending"}, "mezz": {"cls": "strat-mezz", "label": "Mezzanine"}, "distress": {"cls": "strat-distress", "label": "Distressed"}, "specialty": {"cls": "strat-specialty", "label": "Specialty"}, "second": {"cls": "strat-second", "label": "Secondary"}, "clo": {"cls": "strat-clo", "label": "CLO"}, "bdc": {"cls": "strat-bdc", "label": "BDC"}, "abf": {"cls": "strat-abf", "label": "Asset-Based Fin"}, "insurance": {"cls": "strat-insurance", "label": "Insurance Cap"}, "gpstakes": {"cls": "strat-gp", "label": "GP Stakes"}, "netlease": {"cls": "strat-nl", "label": "Net Lease"}, "growth": {"cls": "strat-growth", "label": "Growth"}, "re": {"cls": "strat-re", "label": "RE Debt"}};
+document.getElementById('strategyTableBody').innerHTML = strategyData.map(d=>{
+  const sb = d.strat.map(s=>{ const i=stratLabel[s]; return `<span class="strat-badge ${i.cls}">${i.label}</span>`; }).join('');
+  const expCls = d.exp==="없음" ? "color:#8089a0;font-size:11px;" : "color:#b7791f;font-weight:600;font-size:11.5px;";
+  return `<tr><td class="name-cell">${d.name}</td><td><div class="strat-badges">${sb}</div></td><td>${d.deal}</td><td style="font-size:11.5px;">${d.region}</td><td style="font-size:11.5px;">${d.sectors}</td><td style="${expCls}">${d.exp}</td></tr>`;
+}).join('');
+
+// Strategy charts
+const strategyCounts = {};
+strategyData.forEach(d => d.strat.forEach(s => { strategyCounts[s] = (strategyCounts[s]||0)+1; }));
+new Chart(document.getElementById('strategyChart'), {
+  type: 'bar',
+  data: { labels: Object.keys(strategyCounts).map(k=>stratLabel[k].label), datasets:[{ data: Object.values(strategyCounts), backgroundColor:['#1a2744','#6b46c1','#742a2a','#b7791f','#fef3e6','#2c7a7b','#e6e9f5','#f0e6f3','#fbe4e4','#fff3d9','#e6f3f3','#b7791f','#2c3e5d'], borderRadius:3 }] },
+  options: { indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true, grid:{color:'#eef2f9'}}, y:{grid:{display:false}}}}
+});
+const sectorCounts = sectorList.map((s,i) => ({ name:s, count: heatmapData.filter(r=>r.vals[i]>=3).length }));
+new Chart(document.getElementById('sectorChart'), {
+  type: 'bar',
+  data: { labels: sectorCounts.map(s=>s.name), datasets:[{ data: sectorCounts.map(s=>s.count), backgroundColor:'#2c7a7b', borderRadius:3 }] },
+  options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, grid:{color:'#eef2f9'}}, x:{grid:{display:false}, ticks:{font:{size:10}, maxRotation:35, minRotation:35}}}}
+});
+
+// ============= ⑤ Flagship Fund Performance Tracker =============
+const perfData = [{"gp": "Ares Management — Direct Lending Series", "isGp": true}, {"vintage": "2024", "fund": "Ares Direct Lending Fund X", "size": "$25B (target)", "yieldNet": null, "loss": null, "default": null, "moic": 1, "tag": "early", "note": "투자 초기 (Early Stage)"}, {"vintage": "2021", "fund": "Ares Capital Europe V", "size": "€11B", "yieldNet": 9.5, "loss": 0.6, "default": 1.2, "moic": 1.25, "tag": "high", "note": "안정적 EU Direct Lending"}, {"vintage": "2018", "fund": "Ares Capital Europe IV", "size": "€7B", "yieldNet": 10.2, "loss": 0.8, "default": 1.5, "moic": 1.35, "tag": "high", "note": "부분 만기, 안정 수익"}, {"gp": "HPS Investment — Specialty Lending", "isGp": true}, {"vintage": "2024", "fund": "HPS Specialty Lending VI", "size": "$21.1B", "yieldNet": null, "loss": null, "default": null, "moic": 1.05, "tag": "early", "note": "시리즈 최대, 투자 초기"}, {"vintage": "2020", "fund": "HPS Specialty Lending V", "size": "$11.7B", "yieldNet": 10.5, "loss": 0.9, "default": 2, "moic": 1.3, "tag": "high", "note": "라지캡 Sponsored 우수 트랙"}, {"vintage": "2017", "fund": "HPS Specialty Lending IV", "size": "$6.5B", "yieldNet": 9.8, "loss": 1.2, "default": 2.5, "moic": 1.4, "tag": "high", "note": "부분 만기, 거치 분배 진행"}, {"gp": "Blackstone Credit — BCRED·BXSL", "isGp": true}, {"vintage": "2022", "fund": "BCRED (비상장 BDC)", "size": "$80.5B 포트폴리오", "yieldNet": 8.5, "loss": 1.5, "default": 3.5, "moic": 1.1, "tag": "med", "note": "2026.Q1 환매 7.9%·Q2 12% 예상. 700+ 차주"}, {"vintage": "2018", "fund": "BXSL (상장 BDC)", "size": "$11.5B", "yieldNet": 9.2, "loss": 0.7, "default": 1.8, "moic": 1.25, "tag": "high", "note": "상장 BDC 안정 분배"}, {"gp": "Apollo (Credit) — ADS·Direct Lending", "isGp": true}, {"vintage": "2022", "fund": "Apollo Debt Solutions (ADS)", "size": "$15B+", "yieldNet": 7.8, "loss": 2.2, "default": 4.5, "moic": 1.05, "tag": "low", "note": "Q1 환매 11.2%·Q2 15% 예상. 신호등 적색"}, {"vintage": "2019", "fund": "Apollo Origination Partners II", "size": "$10B", "yieldNet": 9.5, "loss": 1.3, "default": 2.5, "moic": 1.3, "tag": "med", "note": "중간 회수 진행"}, {"gp": "KKR Credit — Direct Lending·FSK", "isGp": true}, {"vintage": "2024", "fund": "KKR Direct Lending Fund III", "size": "$5B (target)", "yieldNet": null, "loss": null, "default": null, "moic": 1, "tag": "early", "note": "투자 초기"}, {"vintage": "2019", "fund": "FS KKR Capital (FSK 상장 BDC)", "size": "$15B NAV", "yieldNet": 7.5, "loss": 3.5, "default": 8.1, "moic": 0.95, "tag": "low", "note": "2026.5월 $300M 주입, NAV 18.83 하락, Fitch junk 강등"}, {"gp": "Brookfield+Oaktree — Opportunities", "isGp": true}, {"vintage": "2024", "fund": "Oaktree Opportunities XI", "size": "$16B (사상 최대)", "yieldNet": null, "loss": null, "default": null, "moic": 1.05, "tag": "early", "note": "시리즈 최대, 투자 초기 (목표 $18B 대비 미스)"}, {"vintage": "2021", "fund": "Oaktree Opportunities X", "size": "$15B", "yieldNet": 13.5, "loss": 1.5, "default": 3, "moic": 1.3, "tag": "high", "note": "Distressed 안정 수익"}, {"vintage": "2018", "fund": "Oaktree Opportunities IX", "size": "$11B", "yieldNet": 15.2, "loss": 1, "default": 2.5, "moic": 1.5, "tag": "high", "note": "부분 만기, Top-Quartile"}, {"gp": "Goldman Sachs AM — Mezzanine", "isGp": true}, {"vintage": "2024", "fund": "GS Mezzanine Partners VII", "size": "$13B", "yieldNet": null, "loss": null, "default": null, "moic": 1.05, "tag": "early", "note": "투자 초기"}, {"vintage": "2020", "fund": "GS Mezzanine Partners VI", "size": "$11B", "yieldNet": 11.5, "loss": 1, "default": 2, "moic": 1.35, "tag": "high", "note": "Mezz 우수 트랙"}, {"gp": "NB Alternatives — Direct Lending", "isGp": true}, {"vintage": "2020", "fund": "NB Private Debt VI", "size": "$2.4B", "yieldNet": 10.2, "loss": 0.7, "default": 1.5, "moic": 1.3, "tag": "high", "note": "미들마켓 안정"}, {"gp": "APOGEM Capital (NY Life)", "isGp": true}, {"vintage": "2020", "fund": "APOGEM Private Credit IV", "size": "$25B", "yieldNet": 9.5, "loss": 1.2, "default": 2.5, "moic": 1.25, "tag": "high", "note": "NY Life 영구자본 백킹"}];
+const perfTableBody = document.getElementById('perfTableBody');
+perfTableBody.innerHTML = perfData.map(p=>{
+  if (p.isGp) return `<tr class="gp-row"><td colspan="8">${p.gp}</td></tr>`;
+  const tagCls = p.tag==='early'?'early':p.tag==='high'?'high':p.tag==='med'?'med':'low';
+  const yieldText = p.yieldNet===null ? 'Early Stage' : `${p.yieldNet.toFixed(1)}%`;
+  const lossText = p.loss===null ? '—' : `${p.loss.toFixed(1)}%`;
+  const defText = p.default===null ? '—' : `${p.default.toFixed(1)}%`;
+  const tag = p.tag==='early' ? '<span class="perf-tag early">Early</span>' : (p.tag==='high' ? '<span class="perf-tag realized">우수</span>' : (p.tag==='med' ? '<span class="perf-tag partial">Median</span>' : ''));
+  return `<tr>
+    <td class="fund-name">${p.fund}</td>
+    <td class="vintage">${p.vintage}</td>
+    <td class="num">${p.size}</td>
+    <td class="num perf-irr ${tagCls}">${yieldText}</td>
+    <td class="num">${lossText}</td>
+    <td class="num">${defText}</td>
+    <td class="num">${p.moic.toFixed(2)}x</td>
+    <td style="font-size:10.5px;color:#5a6378;">${p.note} ${tag}</td>
+  </tr>`;
+}).join('');
+
+// ============= ⑥ Fundraising Tracker =============
+const fundraiseData = [{"gp": "Ares Management", "fund": "Senior Direct Lending Fund IV + SDL Core", "target": "$10B (equity)", "progress": 80, "anchor": "<strong>2026.10 1차 클로징 $8B+</strong>(Fund IV 약 $6B·Core $2B+), 레버리지 포함 투자여력 약 $15B, 2027 최종 클로징 예정", "status": "open"}, {"gp": "Ares Management", "fund": "Pathfinder III (ABF)", "target": "$8.5B (LP)", "progress": 100, "anchor": "2026.06 단일 클로징 — 글로벌 최대 ABF 펀드, 출시 6개월 내 마감", "status": "clos1"}, {"gp": "HPS Investment", "fund": "Specialty Lending VI", "target": "$21.1B", "progress": 100, "anchor": "2024 클로징 — 시리즈 최대, BlackRock 인수 진행 中", "status": "clos1"}, {"gp": "Blackstone Credit", "fund": "BCRED 자본 모집", "target": "$10B (월간)", "progress": 85, "anchor": "비상장 BDC 지속 모집 — 3Q 환매요청 약 10%·5% 한도 유지(요청 대비 49.9% 충족), 최근 회차 약 9%", "status": "open"}, {"gp": "Apollo Global", "fund": "ADS 자본 모집", "target": "$10B (월간)", "progress": 75, "anchor": "비상장 BDC — 3Q 환매요청 14.7%(2Q 16.8%)·5% 상환(요청 대비 33.9%), 재제출 물량 위주", "status": "open"}, {"gp": "KKR Credit", "fund": "Direct Lending Fund III", "target": "$5B", "progress": 60, "anchor": "중간시장 sponsored, FSK 사례 영향 모니터링", "status": "open"}, {"gp": "Brookfield (Oaktree)", "fund": "Oaktree Opportunities XI", "target": "$18B → $16B", "progress": 100, "anchor": "2024 클로징 — 사상 최대 Distressed (목표 미스)", "status": "clos1"}, {"gp": "Goldman Sachs AM", "fund": "Mezzanine Partners VII", "target": "$13B", "progress": 100, "anchor": "2024 클로징 — Mezz 시리즈 최대", "status": "clos1"}, {"gp": "Goldman Sachs AM", "fund": "Direct Lending USA Fund", "target": "$15B", "progress": 35, "anchor": "2025 모집 中, 美 라지캡 Sponsored", "status": "open"}, {"gp": "Carlyle Credit", "fund": "Direct Lending Fund VII", "target": "$8B", "progress": 100, "anchor": "2024 클로징, Alex Chi CCS CEO 부임", "status": "clos1"}, {"gp": "Blue Owl Capital", "fund": "Dyal Capital GP Stakes IV", "target": "$13B", "progress": 100, "anchor": "2024 클로징 — GP Stakes 글로벌 1위", "status": "clos1"}, {"gp": "ICG", "fund": "Senior Debt Partners V", "target": "€8B", "progress": 100, "anchor": "2024 클로징, EU 라지캡", "status": "clos1"}, {"gp": "AXA IM Alts", "fund": "Mezzanine VI", "target": "€3B", "progress": 100, "anchor": "2024 클로징, EU 1세대", "status": "clos1"}, {"gp": "BlackRock PC", "fund": "Direct Lending Fund", "target": "$4B", "progress": 80, "anchor": "HPS 통합 후 PC AUM $300B 도약", "status": "clos1"}, {"gp": "Sixth Street", "fund": "Adjacent Capital", "target": "$5B", "progress": 50, "anchor": "Capital Solutions 신상품 모집 中", "status": "open"}, {"gp": "PIMCO PC", "fund": "Direct Lending Fund III", "target": "$8B", "progress": 45, "anchor": "2025 모집 中 신상품", "status": "open"}, {"gp": "Antares Capital", "fund": "Senior Loan Fund VI", "target": "$9B", "progress": 100, "anchor": "2024 클로징, Sponsored Lending 1위", "status": "clos1"}, {"gp": "Golub Capital", "fund": "Senior Loan Fund XI", "target": "$10B", "progress": 100, "anchor": "2024 클로징 — PDI Award 2025 Lender of the Year", "status": "clos1"}, {"gp": "Crescent Capital", "fund": "Direct Lending Fund IV", "target": "$10.8B (목표 상회)", "progress": 100, "anchor": "<strong>2026.06 클로징</strong> — H1 최대 DL 펀드·Crescent 사상 최대, 100% 기관자금", "status": "clos1"}, {"gp": "Crescent Capital", "fund": "CCS (Core MM)", "target": "$3B", "progress": 40, "anchor": "2026 연말 클로징 예정, 코어 미들마켓", "status": "open"}, {"gp": "Monroe Capital", "fund": "Direct Lending Fund V", "target": "$6.1B", "progress": 100, "anchor": "2026.01 클로징 — 미들마켓 Sponsored/Non-sponsored, 시리즈 최대", "status": "clos1"}, {"gp": "Bain Capital Credit", "fund": "Distressed VII", "target": "$3B", "progress": 100, "anchor": "2024 클로징, Special Sit 전용", "status": "clos1"}, {"gp": "Hayfin", "fund": "Direct Lending Fund V", "target": "€15B+ (목표 €8B+ 상회)", "progress": 100, "anchor": "<strong>2026.07 클로징</strong> — 전호 €6B 대비 2.5배·유럽 최대급, 클로징 시점 50% 집행", "status": "clos1"}, {"gp": "Pemberton", "fund": "NAV Financing III", "target": "€3B", "progress": 55, "anchor": "2025 모집 中 — 신규 NAV·GP Fin 카테고리", "status": "open"}, {"gp": "Park Square", "fund": "Senior Debt V", "target": "€3B", "progress": 100, "anchor": "2024 클로징, EU 라지캡", "status": "clos1"}, {"gp": "Churchill", "fund": "Senior Lending Programme V", "target": "$16B+", "progress": 100, "anchor": "2026.01 모집 완료 — 미들마켓 Senior Lending, 2026 상반기 최대급", "status": "clos1"}];
+const frStatusMap = { open:{cls:"open", label:"모집 中"}, clos1:{cls:"clos1", label:"클로징 완료"}, target:{cls:"target", label:"목표 단계"} };
+document.getElementById('fundraiseTableBody').innerHTML = fundraiseData.map(d=>{
+  const st = frStatusMap[d.status];
+  return `<tr><td class="name-cell">${d.gp}</td><td style="font-size:12px;">${d.fund}</td><td class="amt-cell" style="font-size:12.5px;">${d.target}</td><td style="text-align:right;"><strong>${d.progress}%</strong><div class="fr-prog-wrap"><div class="fr-prog-fill" style="width:${d.progress}%"></div></div></td><td style="font-size:11.5px;">${d.anchor}</td><td><span class="fr-status ${st.cls}">${st.label}</span></td></tr>`;
+}).join('');
+
+// ============= ⑦ Workout HOF =============
+const hofData = [{"gp": "Oaktree Capital", "title": "리먼 채권 60센트 매입·Par 회수", "moic": "1.7x", "note": "2008년 리먼 파산 후 시니어 채권 Par 60센트에 대량 매입 → 청산 절차 후 95센트+ 회수. Distressed 대표 사례"}, {"gp": "Ares Management", "title": "GE Capital 분사 PC 매입", "moic": "2.0x", "note": "2015 GE Capital Sponsor Finance 일부 인수 후 ARCC 통합, 누적 2x+ 회수"}, {"gp": "Apollo Global", "title": "Caesars Entertainment 채권 매입", "moic": "2.5x", "note": "2008 GFC 후 카지노 채권 디스카운트 매입 → 2017 IPO 후 5년간 누적 2.5x 회수"}, {"gp": "Brookfield (Oaktree)", "title": "Westinghouse Electric 인수", "moic": "1.8x", "note": "2018 Toshiba 매각된 원자력 사업체 채권자 인수, 2022년 79억$ 재매각"}, {"gp": "PIMCO PC", "title": "Lehman 회사채 청산 트레이드", "moic": "1.6x", "note": "2008 Lehman 채권 디스카운트 매입 후 청산 절차 통한 회수"}, {"gp": "Fortress", "title": "Florida East Coast Railway", "moic": "3.5x", "note": "2007 인수 후 부동산·운영 가치 개선 → 2017 Grupo Mexico에 36억$ 매각"}, {"gp": "Bain Capital Credit", "title": "GFC 후 LBO 채권 매입", "moic": "1.8x", "note": "2009~10 LBO 시니어 채권 디스카운트 매입 후 평균 1.8x 회수"}, {"gp": "Goldman Sachs AM", "title": "Mezzanine V 시리즈 회수", "moic": "1.5x", "note": "2014 vintage Mezzanine V 8B 만기 완료, 안정 Mezz 트랙"}];
+document.getElementById('hofGrid').innerHTML = hofData.map(d=>`<div class="hof-card"><div class="hof-title">${d.title}</div><div class="hof-gp">${d.gp}</div><div class="hof-metric"><div class="hof-moic">${d.moic}</div><div class="hof-label">MOIC</div></div><div class="hof-note">${d.note}</div></div>`).join('');
+
+// ============= ⑨ Risk Tracker =============
+const riskData = [{"gp": "KKR Credit (FSK)", "flag": "red", "title": "<strong>FSK 3Q NAV $18.28·Non-accrual 6.4%(원가) — 안정화 국면이나 잔존 부실</strong>", "body": "2026.5월 KKR $300M 주입(Pref·Tender) 이후 3Q NAV $18.28(2Q $18.30, YoY -17%). Non-accrual 3.4%(공정가치)·6.4%(원가)로 2Q 대비 개선, 단 비수익 투자(Non-accrual 제외) 7.8%로 증가. 3Q NII $0.46에 일회성 배당 $0.08 포함. 자문사 인센티브 수수료 50% 면제(~2027.1Q)."}, {"gp": "Apollo Global (ADS)", "flag": "red", "title": "ADS 3Q 환매요청 14.7%(2Q 16.8%) — 5% 상환, 2차시장 30% 할인 매입 제안", "body": "3Q 공개매수에서 발행주식의 14.7% 환매 요청(2Q 16.8%), 5%만 상환해 요청 대비 약 34% 충족. 요청 대부분이 전기 미충족분 재제출. 제3자(Cox Capital)가 Class I 주식을 NAV 대비 약 30% 할인 매입 제안 — 유동성 프리미엄 확대 신호."}, {"gp": "Ares Management (ASIF)", "flag": "yellow", "title": "ASIF 3Q 환매요청 약 13% — 요청 대비 약 38% 충족", "body": "3Q 환매요청 약 13%(Q1 11.6%), 5% 한도로 요청 대비 약 38% 충족. 제3자 할인 매입 제안(NAV 대비 약 15% 할인). Ares는 ASIF Non-accrual 극히 낮다고 설명. 4Q 집행 확대 기대(실적발표)."}, {"gp": "Blackstone Credit (BCRED)", "flag": "yellow", "title": "BCRED 3Q 환매요청 약 10% — 5% 한도 유지, 최근 회차 약 9%", "body": "약 $77B 규모 BCRED, 3Q 환매요청 약 10%로 2Q와 유사, 5% 한도 유지(요청 대비 49.9% 충족). 최근 회차 요청 약 9%로 소폭 완화. 신규 판매 둔화 — 애널리스트는 2027 초까지 환매 고공 지속 전망."}, {"gp": "Blue Owl Capital (OBDC)", "flag": "yellow", "title": "OTIC·OCIC 3Q 환매 충족률 12.8%·29.8% — 업계 최저 수준", "body": "3Q 비상장 BDC 환매 충족률 OTIC 12.8%·OCIC 29.8%로 대형사 중 최저. 상장 BDC 주가 NAV 대비 22~25% 할인 거래. 소프트웨어 비중 OBDC 19%→16% 축소. 3Q 기관 자금 모집은 사상 최대."}, {"gp": "전체 PC 시장 (SaaS Over-exposure)", "flag": "red", "title": "<strong>SW 대출 마크다운 집중 — BDC SW 대출 81% 마크다운</strong>", "body": "BDC 소프트웨어 대출의 81%가 2026년 중 마크다운(비SW 40%, Houlihan Lokey). 2025.4Q 이후 PC 미실현손실의 약 2/3가 SW(BlackRock), 1L SW 대출 평균 평가 원가 대비 ~97%(2Q). BDC의 SW 대출 약 $115B(BIS) — AI 대체 리스크. 신규 $1B+ 대형 SW 대출 2026년 5건으로 급감(KBRA DLD)."}, {"gp": "전체 PC 시장 (디폴트율)", "flag": "red", "title": "<strong>Fitch PCDR 6.3%(3Q TTM) 사상 최고 — 10월 6.2%</strong>", "body": "Fitch 美 PC 디폴트율 3Q TTM 6.3%(2Q 6.0%)로 분기 기준 사상 최고, 10월 6.2%. 3Q 신규 디폴터 20곳·이벤트 27건. 이자유예·PIK 전환이 디폴트 이벤트의 49%. Moody's 신용평가 기반 5.8%, \"보고 디폴트보다 스트레스가 광범위\" 평가."}, {"gp": "전체 PC 시장 (집행 둔화)", "flag": "yellow", "title": "美 DL 집행 3Q $49.8B(-28% YoY) — BSL 리파이낸싱 유출", "body": "펀드레이징은 1~9월 $129B로 사상 최대권이나 3Q 美 DL 집행 -28%. 3Q 중 DL→BSL 리파이낸싱 $16.4B vs BSL→DL $2.6B — 우량 차주 이탈로 잔존 포트폴리오 질 저하·Dry Powder 적체 우려."}, {"gp": "HPS·BlackRock", "flag": "yellow", "title": "HLEND 3Q 환매 충족률 43.7% — BlackRock \"환매 압력 완화\"", "body": "BlackRock의 HPS $12B 인수(2025.07 클로징) 후 첫 비교 분기. HPS Corporate Lending(HLEND) 3Q 요청 대비 43.7% 충족(5% 한도). BlackRock 3Q 실적에서 환매 요청 둔화 언급, 3Q 사모시장 순유입 $15B."}, {"gp": "Carlyle Credit", "flag": "info", "title": "2026.2월 Alex Chi CCS CEO 신임", "body": "<strong>2026.2월 Alex Chi가 Carlyle Credit Solutions (CCS) CEO로 신임 부임</strong>. 핵심 인력 안정화·전략 트랜지션 모니터링 필요."}, {"gp": "Oaktree (Brookfield)", "flag": "info", "title": "Brookfield, Oaktree 잔여 26% 인수 완료 (2026)", "body": "Brookfield가 잔여 지분 26%를 약 $3B에 인수해 100% 자회사化. 통합 크레딧 플랫폼으로 재편."}, {"gp": "TCW Group", "flag": "yellow", "title": "Katie Koch CEO 신임·핵심 Fixed Income 인력 교체 (2024.02~)", "body": "<strong>2024.02 Katie Koch (Goldman 출신) CEO 합류, Tad Rivelle 前 CIO 등 핵심 Fixed Income 인력 퇴임</strong>. 인력 안정화 진행 中."}, {"gp": "Fortress", "flag": "info", "title": "Mubadala MBO 후 거버넌스 (2024~)", "body": "2017 SoftBank 33억$ 인수 후 Vision Fund 손실로 2024년 매각. <strong>Mubadala (UAE) 70% + Co-founder 30% MBO</strong>."}, {"gp": "AXA IM Alts", "flag": "info", "title": "BlackRock 인수설 (2024 보도)", "body": "<strong>2024년 AXA IM Alts (€68B)에 대한 BlackRock 인수설 보도</strong>. EU 1세대 PC 운용사 통합 가능성. LP 동의절차 확인 필요."}, {"gp": "Hayfin Capital", "flag": "info", "title": "PGIM 지분 매각설 (2024)", "body": "<strong>2024년 Hayfin Capital에 대한 PGIM 지분 매각설 보도</strong>. EU 미들마켓 1위 GP 거버넌스 변경 가능성. 전략 검토 진행 中."}, {"gp": "Blackstone (BREIT)", "flag": "info", "title": "BREIT 환매 제한 (2022~2023)", "body": "2022.12~2023.02 BREIT (700억$ AUM) 환매 요청 한도 초과 → 4개월 연속 환매 제한. 비유동 RE 전략의 retail LP 노출 리스크 부각. <strong>BCRED·BCRED Credit 등 BX 비상장 BDC 라인은 동일 메커니즘 적용 — 환매 제한 발동 가능성 모니터링.</strong>"}];
+const riskFlagMap = { red:{cls:"red flag-red",label:"중대 리스크"}, yellow:{cls:"yellow flag-yellow",label:"주의"}, info:{cls:"info flag-info",label:"참고"} };
+document.getElementById('riskList').innerHTML = riskData.map(d=>{ const f=riskFlagMap[d.flag]; return `<div class="risk-card ${d.flag}"><div class="risk-head"><div class="risk-gp">${d.gp}</div><span class="risk-flag ${f.cls.split(' ')[1]}">${f.label}</span></div><div class="risk-body"><strong>${d.title}</strong><br>${d.body}</div></div>`; }).join('');
+
+// ============= ⑨ Detail Cards =============
+function buildCard(p) {
+  const exp = exposureData[p.rank];
+  const cardCls = exp ? 'card invested' : 'card';
+  const expHTML = exp ? `<div class="card-section"><div class="label" style="color:#b7791f;">🏦 자사 익스포저 (${expTypeMap[exp.type].label})</div><div class="content">${exp.funds.map(f=>`<div style="margin-bottom:3px;"><strong>${f.name}</strong> <span class="exp-tag credit" style="font-size:8.5px;">${f.cat}</span><br>약정 <strong style="color:#b7791f;">${f.commit.toFixed(1)}억</strong></div>`).join('')}</div></div>` : '';
+  const dealsHTML = p.deals.map(d=>`<li><div><span class="deal-name">${d.name}</span> <span class="deal-meta">(${d.year})</span><br><span class="deal-meta">${d.note}</span></div></li>`).join('');
+  const aumDisp = p.aumDisplay;
+  return `<div class="${cardCls}" data-rank="${p.rank}" data-tier="${p.tier}" data-invested="${exp?'1':'0'}" data-name="${p.name.toLowerCase()} ${p.nameEn.toLowerCase()}">
+    <div class="card-header">
+      <div><span class="card-rank">#${p.rank}</span><span class="card-name">${p.name}</span><div class="card-name-en">${p.nameEn}</div></div>
+      <div class="card-aum"><div class="num">${aumDisp.split(' ')[0]}</div><div class="unit">${aumDisp.split(' ').slice(1).join(' ')}</div></div>
+    </div>
+    <div class="card-section"><div class="label">AUM 노트</div><div class="content">${p.aumNote}</div></div>
+    <div class="card-section"><div class="label">창립자 / 설립연도</div><div class="content">${p.founder}</div></div>
+    <div class="card-section"><div class="label">CEO / 대표</div><div class="content"><strong>${p.ceo}</strong></div></div>
+    <div class="card-section"><div class="label">핵심 임원</div><div class="content">${p.keyPeople.join(' · ')}</div></div>
+    <div class="card-section"><div class="label">대표 딜 (최근·역사적)</div><div class="content"><ul class="deals-list">${dealsHTML}</ul></div></div>
+    ${expHTML}
+  </div>`;
+}
+const cardGrid = document.getElementById('cardGrid');
+function renderCards(list) { cardGrid.innerHTML = list.map(buildCard).join(''); }
+renderCards(pdData);
+
+const searchInput = document.getElementById('searchInput');
+const sortSelect = document.getElementById('sortSelect');
+let currentTier = 'all';
+function applyFilters() {
+  let filtered = pdData.slice();
+  if (currentTier === 'invested') filtered = filtered.filter(p => exposureData[p.rank]);
+  else if (currentTier !== 'all') filtered = filtered.filter(p => p.tier === currentTier);
+  const q = searchInput.value.toLowerCase().trim();
+  if (q) filtered = filtered.filter(p => {
+    const hay = `${p.name} ${p.nameEn} ${p.founder} ${p.ceo} ${p.deals.map(d=>d.name).join(' ')}`.toLowerCase();
+    return hay.includes(q);
+  });
+  const sortBy = sortSelect.value;
+  if (sortBy === 'aum') filtered.sort((a,b)=>b.aum-a.aum);
+  else if (sortBy === 'exposure') filtered.sort((a,b)=>totalCommit(b.rank)-totalCommit(a.rank));
+  else if (sortBy === 'name') filtered.sort((a,b)=>a.name.localeCompare(b.name));
+  else filtered.sort((a,b)=>a.rank-b.rank);
+  renderCards(filtered);
+}
+searchInput.addEventListener('input', applyFilters);
+sortSelect.addEventListener('change', applyFilters);
+document.querySelectorAll('.tier-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tier-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentTier = tab.dataset.tier;
+    applyFilters();
+  });
+});
+</script>
+</body>
+</html>
